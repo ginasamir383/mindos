@@ -157,7 +157,10 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
     };
 
     if (!actionsEnabled) {
-      reply += locale === "ar" ? "\n\n(إجراءات الذكاء الاصطناعي معطّلة من إعداداتك.)" : "\n\n(AI actions are disabled in your settings.)";
+      // Never leave the model's "done" claim standing when nothing was done.
+      reply = locale === "ar"
+        ? "إجراءات الذكاء الاصطناعي معطّلة من إعداداتك، فمقدرتش أنفّذ ده. لم يتغيّر شيء. فعّليها من صفحة الحساب لو عايزاني أنفّذ."
+        : "AI actions are turned off in your settings, so I didn't do that. Nothing was changed. Turn them on in your profile if you want me to act.";
     } else if (action.action === "create_task" && typeof action.title === "string" && action.title.trim()) {
       const priority = PRIORITIES.includes(action.priority as string) ? action.priority : "medium";
       const { error: e } = await supabase.from("tasks").insert({

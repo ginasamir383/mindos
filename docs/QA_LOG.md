@@ -242,3 +242,8 @@ Result: 5 PASS + 2 fixed, 0 open FAIL.
 - ai-voice now accepts and returns conversation_id. Voice msg into existing conversation appends (2 -> 4 messages, same id). PASS
 - Frontend (mic button, speak toggle, barge-in stop, profile kill switch/memory/voice toggles) built, secret scan clean, deployed gh-pages e1bb6e44.
 - UNTESTED: mic UI in a real browser (github.io loads refused from cloud browser), kill-switch behaviour end to end, calendar re-verify, /ar RTL screenshots, DB cleanup.
+
+## Run 10 - Kill switch (Dec 2, 23:3x EET)
+- FOUND BUG: with ai_actions_enabled=false no task was created (correct) but the reply still said "task added" followed by a disclaimer (misleading).
+- FIX: ai-chat now replaces the reply with a clear "actions are off, nothing changed" message (en + ar). Redeployed.
+- RE-TEST: kill switch off, EN + AR requests: reply is the disabled message, task count unchanged (1 -> 1). Switch back on: task created. Test tasks cleaned up. PASS
