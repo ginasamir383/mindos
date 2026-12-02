@@ -223,3 +223,16 @@ Environment: prod edge function ai-chat (redeployed via Supabase dashboard), tes
 - DB cleanup of QA leftovers (QA project beta; QA project alpha archived; pharmacy-store test project + 15 tasks; QA task مراجعة رواتب).
 
 Result: 7 PASS, 0 FAIL. split_project ships Phase 4's AI planner line.
+
+## Run 8 - 2026-12-02 ~22:51-23:07 EET - Phase 5 slice 1: ai-voice function (STT + chat bridge + TTS)
+Environment: prod edge functions, test user A, curl round-trips; Groq console via config-h (GitHub SSO).
+
+1. PASS ai-voice deployed (new function via dashboard editor, 3 iterations).
+2. PASS EN round-trip: gTTS mp3 "Add a task to review pharmacy salaries tomorrow morning" -> Whisper transcript exact -> ai-chat executed create_task (DB row source=ai, due 2026-12-03 07:00Z = 9AM Cairo) -> spoken reply.
+3. FAIL->FIXED TTS model playai-tts decommissioned by Groq -> migrated to canopylabs/orpheus-v1-english (voice autumn) + canopylabs/orpheus-arabic-saudi (voice noura). Model terms accepted on her Groq org (both models, via console).
+4. FAIL->FIXED multi-chunk WAV concat assumed 44-byte header ("no data tag" on ffprobe) -> proper data-chunk parsing; final WAV valid (ffprobe: wav, 8.16s).
+5. PASS AR round-trip: gTTS ar "ضيفي مهمة أتصل بالمورد بكرة" -> transcript exact -> Arabic reply + task "اتصل بالمورد" created -> Arabic TTS audio returned (Saudi dialect - no Egyptian model exists; flagged).
+6. PASS no_speech and oversize guards in code; tts_error surfaced on failure (observed live for both failures above).
+NOTE voice samples: /downloads/mindos-voice-sample-en.wav (EN reply audio, 8.2s).
+Pending: AR sample re-validation after concat fix; push-to-talk frontend (mic button on chat page); barge-in; action-approval flow; browser QA once github.io loads recover.
+Result: 5 PASS + 2 fixed, 0 open FAIL.

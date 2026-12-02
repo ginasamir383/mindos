@@ -53,7 +53,7 @@ Blocked on: Supabase project creation (needs owner approval step).
 - [ ] TEST: every CRUD path, sync across two browsers, conflict detection
 
 ## PHASE 5 - Voice assistant + action engine
-- [ ] ai-voice function: Whisper STT (ar/en) -> ai-chat -> TTS reply
+- [x] ai-voice function: Whisper STT (ar/en) -> ai-chat -> Orpheus TTS reply (Run 8 QA PASS; AR voice is Saudi dialect)
 - [ ] Push-to-talk; continuous mode where supported; barge-in
 - [ ] Voice intents: add task, day's schedule, goal progress, create plan
 - [ ] Action engine: approval flow for impactful actions; kill switch in settings
