@@ -247,3 +247,6 @@ Result: 5 PASS + 2 fixed, 0 open FAIL.
 - FOUND BUG: with ai_actions_enabled=false no task was created (correct) but the reply still said "task added" followed by a disclaimer (misleading).
 - FIX: ai-chat now replaces the reply with a clear "actions are off, nothing changed" message (en + ar). Redeployed.
 - RE-TEST: kill switch off, EN + AR requests: reply is the disabled message, task count unchanged (1 -> 1). Switch back on: task created. Test tasks cleaned up. PASS
+
+## Cleanup (Dec 3, 00:08 EET)
+- Test user A: deleted 3 QA projects (alpha, beta, pharmacy launch), 27 leftover QA tasks (project tasks, pharmacy salary and supplier tasks from voice tests). 9 original test tasks remain. Done via REST under RLS.
