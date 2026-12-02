@@ -131,7 +131,35 @@ serve(async (req) => {
       };
       const pcms: Uint8Array[] = [];
       let head: Uint8Array | null = null;
-      for (const text of chunks) {
+      // Egyptian Arabic via ElevenLabs when configured (free tier is small, so
+      // cap the text). Any failure falls through to the Orpheus voice below.
+      const elKey = Deno.env.get("ELEVENLABS_API_KEY");
+      const elVoice = Deno.env.get("ELEVENLABS_VOICE_ID") ?? "MIXwxNqbg3MHwtN3K5hb";
+      if (locale === "ar" && elKey) {
+        try {
+          const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${elVoice}?output_format=pcm_24000`, {
+            method: "POST",
+            headers: { "xi-api-key": elKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ text: plain.slice(0, 500), model_id: "eleven_multilingual_v2" }),
+          });
+          if (r.ok) {
+            const pcm = new Uint8Array(await r.arrayBuffer());
+            if (pcm.length > 2000) {
+              const hdr = new Uint8Array(44);
+              const dv = new DataView(hdr.buffer);
+              const w = (o: number, t: string) => { for (let i = 0; i < 4; i++) hdr[o + i] = t.charCodeAt(i); };
+              w(0, "RIFF"); dv.setUint32(4, 36 + pcm.length, true); w(8, "WAVE"); w(12, "fmt ");
+              dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+              dv.setUint32(24, 24000, true); dv.setUint32(28, 48000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+              w(36, "data"); dv.setUint32(40, pcm.length, true);
+              const out = new Uint8Array(44 + pcm.length);
+              out.set(hdr, 0); out.set(pcm, 44);
+              replyAudio = bytesToB64(out);
+            }
+          }
+        } catch { /* fall back to Orpheus */ }
+      }
+      if (!replyAudio) for (const text of chunks) {
         const tts = await fetch("https://api.groq.com/openai/v1/audio/speech", {
           method: "POST",
           headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
@@ -143,7 +171,7 @@ serve(async (req) => {
         if (!head) head = parsed.head;
         pcms.push(parsed.pcm);
       }
-      if (!ttsError && head && pcms.length) {
+      if (!replyAudio && !ttsError && head && pcms.length) {
         const total = pcms.reduce((n, p) => n + p.length, 0);
         const out = new Uint8Array(head.length + total);
         out.set(head, 0);
