@@ -92,7 +92,7 @@ export default function ChatPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
           Authorization: `Bearer ${session?.access_token ?? ""}`,
         },
         body: JSON.stringify({ conversation_id: activeId, message: text, locale }),

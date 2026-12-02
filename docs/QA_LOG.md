@@ -113,3 +113,26 @@ Scope: memory extraction (server-side, Groq), memory injection into chat context
 **Notes:** (a) coordinate-click QA deleted occupation instead of profession on one attempt — UI ordering after refetch; both deletes confirmed working via refs. (b) memory keys are model-generated, so near-duplicate facts with different keys (occupation/profession) can coexist until user deletes one; acceptable for Phase 4, dedupe-by-meaning is a later improvement.
 
 Totals: 13 PASS / 0 FAIL. Untested: nothing in Phase 4 scope. External dependency: Groq (openai/gpt-oss-120b).
+
+## Run 4 — Phase 3 completion: full AI tool set + rate limiting + streaming (2026-12-02 ~21:30 EET)
+Scope: new ai-chat tools (create_goal, create_event, update_task, set_reminder, search_memory), free-tier daily limit (usage_counters), SSE streaming chat UI, sensitive-data extraction guard.
+
+| # | Test | Result |
+|---|------|--------|
+| 1 | "Add a goal: clinical pharmacy certification, career, 2026-09-30" → goals row exact | PASS |
+| 2 | "Add an event: staff meeting tomorrow 10am Cairo, 1h" → events row 08:00-09:00Z (tz correct) | PASS |
+| 3 | "Make buy groceries urgent" → tasks row priority=urgent, audit row logged | PASS |
+| 4 | "Set a reminder for buy groceries tomorrow 6pm Cairo" → reminders row 16:00Z pending, task_id linked | PASS |
+| 5 | "Search your memory: family?" → two-round search_memory, answer cites sister Dina memory, audit row | PASS |
+| 6 | Ambiguous "mark the task as done" → assistant asks which task, no change made | PASS |
+| 7 | usage_counters set to 30 → 429 daily_limit_reached with honest EN message; reset → counter increments per send | PASS |
+| 8 | ai_actions audit: all 5 tool types status=executed | PASS |
+| 9 | SSE streaming: 71 delta events + done payload; reply identical to stored message | PASS |
+| 10 | Streamed create_task: ACTION line never stored; final reply ends with ✅ confirmation; task row created | PASS |
+| 11 | Non-stream path (stream:false) still returns full JSON | PASS |
+| 12 | Live UI E2E (/en/chat): streamed reply renders, answers from goals table | PASS |
+
+**Bugs found & fixed during the run:** 1 — chat page fetch used NEXT_PUBLIC_SUPABASE_ANON_KEY (unset in the build) instead of NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, so streamed sends failed with "Could not reach MINDOS" after the server had already stored the user message. Fixed and re-verified live.
+**Notes:** (a) one failed-send conversation row remains from the bug window (contains only the user message); harmless test data in the QA account. (b) pgvector semantic recall needs an embeddings API key — not available; current recall = recency injection (top 15) + ILIKE search_memory. Flag for owner decision. (c) sensitive-data guard added to extraction prompt (health/religion/politics/finance/credentials not stored unless user explicitly says remember).
+
+Totals: 12 PASS / 0 FAIL. Phase 3 checklist now fully covered except pgvector semantic recall (needs embeddings key) — everything else executed and tested.
