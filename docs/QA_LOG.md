@@ -250,3 +250,5 @@ Result: 5 PASS + 2 fixed, 0 open FAIL.
 
 ## Cleanup (Dec 3, 00:08 EET)
 - Test user A: deleted 3 QA projects (alpha, beta, pharmacy launch), 27 leftover QA tasks (project tasks, pharmacy salary and supplier tasks from voice tests). 9 original test tasks remain. Done via REST under RLS.
+
+- /ar/projects RTL visual check (Dec 3 00:23, real browser screenshot): PASS (brand and title right-aligned, back left, feminine copy). /ar/calendar still pending.
