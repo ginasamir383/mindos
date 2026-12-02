@@ -264,3 +264,15 @@ Context: user approved the ElevenLabs Egyptian voice sample ("تمام", wamid .
 Evidence: /downloads/mindos-voice-reply-ar-egyptian.wav (full round-trip reply audio).
 Result: 5 PASS, 0 FAIL.
 Pending: delete stray unscoped ElevenLabs key (...5858, no permissions; working key ...76f4 is TTS-only) — needs ElevenLabs console; /ar/calendar RTL visual QA; action-approval (confirm-before-act) flow.
+
+## Run 12 - Confirm-before-act flow (Dec 3, ~01:10-01:20 EET)
+Scope: update_task and split_project now park in ai_actions (status pending_approval) with a resolved, human-readable summary; only an explicit confirmation executes them. Deterministic intent detection (confirm/cancel word lists, Arabic normalized), 30-minute freshness, unrelated message auto-rejects the parked action. No schema change: the spec's ai_actions.status lifecycle (pending_approval/executed/rejected/failed) was already in place. ai-chat redeployed via dashboard (Monaco setValue verified by tail match, Deploy updates confirmed). All tests live against prod with test user A, stream:false.
+
+1. PASS update request parked: reply is the confirmation ask naming the task and exact change ("تحديث مهمة تجربة الموافقة (الحالة -> مكتملة)... ردّي بـ تمام"); model prose replaced so nothing claims success early; task unchanged; ai_actions row pending_approval.
+2. PASS confirm ("تمام"): parked action executed, task status todo -> done (verified via REST), same ai_actions row flipped to executed (no duplicate audit row), reply is an honest execution report.
+3. PASS reject ("لا"): reply "ألغيتها، لم يتغيّر شيء", row rejected, task priority unchanged.
+4. PASS auto-cancel: unrelated next message rejects the parked action and is processed normally (answered the tasks question); no stale confirmation can fire later.
+5. PASS split_project: parked with the full plan (2 phases, 4 tasks listed in the ask); projects table empty before confirm; after "تمام" project + phases + tasks created, row executed.
+6. PASS cleanup: 3 test tasks, 1 test project (phases cascade, 4 project tasks orphaned by on-delete-set-null, deleted by id) removed.
+NOTE: ElevenLabs console cleanup done earlier this run: stray API key ...5858 deleted (only TTS-scoped ...76f4 remains). github.io still refuses to load in the cloud browser on both config-h and config-b ("This page couldn't load"); site serves fine via curl (200, dir="rtl"). /ar/calendar visual QA remains pending.
+Result: 6 PASS, 0 FAIL.

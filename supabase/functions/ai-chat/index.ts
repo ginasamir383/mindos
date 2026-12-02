@@ -22,6 +22,27 @@ const MEMORY_KINDS = ["profile", "goals", "projects", "tasks", "conversation", "
 // cap is enforced. Subscriptions/limits return when the owner asks.
 const PRIORITIES = ["low", "medium", "high", "urgent"];
 const GOAL_TYPES = ["educational", "career", "financial", "personal", "health", "social", "creative"];
+// Confirm-before-act (spec: sensitive actions need the user's yes first).
+// These actions are parked in ai_actions (status pending_approval) and only
+// executed after an explicit confirmation message.
+const CONFIRM_ACTIONS = ["update_task", "split_project"];
+
+// Classify a short reply as a confirmation, a rejection, or neither.
+// Deterministic on purpose: action execution never depends on the model's
+// reading of the user's answer.
+function confirmIntent(raw: string): "confirm" | "cancel" | null {
+  const t = raw.toLowerCase().trim()
+    .replace(/[\u064B-\u0652\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 40) return null;
+  const has = (w: string) => t === w || t.startsWith(w + " ") || t.endsWith(" " + w) || t.includes(" " + w + " ");
+  const cancels = ["no", "nope", "cancel", "stop", "dont", "never mind", "forget it", "لا", "الغاء", "الغي", "بلاش", "متعملش", "استني", "كنسل"];
+  const confirms = ["yes", "yeah", "yep", "ok", "okay", "sure", "confirm", "go ahead", "do it", "تمام", "نعم", "ايوه", "اوكي", "اكيد", "ماشي", "يلا", "نفذ", "نفذي", "اكد", "اكدي", "موافق", "موافقه"];
+  if (cancels.some(has)) return "cancel";
+  if (confirms.some(has)) return "confirm";
+  return null;
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -91,6 +112,9 @@ type Ctx = {
   actionsEnabled: boolean;
   memoryEnabled: boolean;
   baseMessages: unknown[];
+  forcedAction: Record<string, unknown> | null;
+  pendingId: string | null;
+  pendingCancelled: boolean;
 };
 
 // Everything after the model's first reply: action execution (with a
@@ -108,9 +132,16 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
     return { action, text: text.replace(m[0], "").trim() };
   };
 
+  const forced = !!ctx.forcedAction;
   let parsed = parseAction(reply);
-  reply = parsed.text;
   let action = parsed.action;
+  if (forced) {
+    // Confirmed parked action: no model text, just an honest execution report.
+    reply = locale === "ar" ? "نفّذت اللي أكدتِ عليه." : "Done, as you confirmed.";
+    action = ctx.forcedAction;
+  } else {
+    reply = parsed.text;
+  }
 
   // search_memory is a read: run it, then let the model answer with results.
   if (action?.action === "search_memory" && typeof action.query === "string") {
@@ -144,11 +175,19 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
   // Execute a write action server-side; the model may only claim what succeeds.
   if (action && typeof action.action === "string" && action.action !== "search_memory") {
     const note = async (ok: boolean, tool: string, input: unknown, extra?: { ar: string; en: string }) => {
-      await supabase.from("ai_actions").insert({
-        user_id: userId, conversation_id: convId, tool_name: tool,
-        input, status: ok ? "executed" : "failed",
-        output: ok ? { ok: true } : { ok: false }, executed_at: new Date().toISOString(),
-      });
+      if (ctx.pendingId && tool === (ctx.forcedAction as { action?: unknown } | null)?.action) {
+        // The parked row IS the audit record for this execution: update it.
+        await supabase.from("ai_actions").update({
+          status: ok ? "executed" : "failed",
+          output: ok ? { ok: true } : { ok: false }, executed_at: new Date().toISOString(),
+        }).eq("id", ctx.pendingId);
+      } else {
+        await supabase.from("ai_actions").insert({
+          user_id: userId, conversation_id: convId, tool_name: tool,
+          input, status: ok ? "executed" : "failed",
+          output: ok ? { ok: true } : { ok: false }, executed_at: new Date().toISOString(),
+        });
+      }
       if (extra) reply += ok
         ? (locale === "ar" ? `\n\n✅ ${extra.ar}` : `\n\n✅ ${extra.en}`)
         : (locale === "ar"
@@ -161,6 +200,62 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
       reply = locale === "ar"
         ? "إجراءات الذكاء الاصطناعي معطّلة من إعداداتك، فمقدرتش أنفّذ ده. لم يتغيّر شيء. فعّليها من صفحة الحساب لو عايزاني أنفّذ."
         : "AI actions are turned off in your settings, so I didn't do that. Nothing was changed. Turn them on in your profile if you want me to act.";
+    } else if (!forced && CONFIRM_ACTIONS.includes(action.action as string)) {
+      // Confirm-before-act: validate now, park the resolved action in
+      // ai_actions (pending_approval), and ask the user for an explicit yes.
+      // The model's prose is replaced so nothing claims success prematurely.
+      const park = async (resolved: Record<string, unknown>, askAr: string, askEn: string) => {
+        const { error: pe } = await supabase.from("ai_actions").insert({
+          user_id: userId, conversation_id: convId, tool_name: String(resolved.action),
+          input: resolved, status: "pending_approval",
+          output: { ask_ar: askAr, ask_en: askEn },
+        });
+        reply = pe
+          ? (locale === "ar" ? "(تعذّر تجهيز التأكيد. لم يتغيّر شيء.)" : "(Could not prepare the confirmation. Nothing was changed.)")
+          : (locale === "ar" ? askAr : askEn);
+      };
+      if (action.action === "update_task") {
+        const { data: matches } = await supabase.from("tasks").select("id,title,status")
+          .eq("user_id", userId).in("status", ["todo", "in_progress"])
+          .ilike("title", `%${String(action.match ?? "").replace(/[%_]/g, "").slice(0, 60)}%`).limit(3);
+        if (!matches || matches.length !== 1) {
+          reply += locale === "ar"
+            ? `\n\n(لم أجد مهمة واحدة مطابقة لـ"${action.match}" — ${matches?.length ? "وجدت أكثر من واحدة" : "لا توجد مهمة مفتوحة بهذا الاسم"}. لم يتغيّر شيء.)`
+            : `\n\n(I found ${matches?.length ? `${matches.length} open tasks` : "no open task"} matching "${action.match}", so nothing was changed. Be more specific.)`;
+        } else {
+          const changesEn: string[] = [];
+          const changesAr: string[] = [];
+          const STATUS_AR: Record<string, string> = { todo: "قائمة", in_progress: "جارية", done: "مكتملة", cancelled: "ملغاة" };
+          if (typeof action.status === "string") { changesEn.push(`status -> ${action.status}`); changesAr.push(`الحالة -> ${STATUS_AR[action.status] ?? action.status}`); }
+          if (typeof action.priority === "string") { changesEn.push(`priority -> ${action.priority}`); changesAr.push(`الأولوية -> ${action.priority}`); }
+          if (action.due_at !== undefined) { changesEn.push(`due -> ${action.due_at}`); changesAr.push(`الموعد -> ${action.due_at}`); }
+          if (!changesEn.length) {
+            reply += locale === "ar" ? "\n\n(لم يصلني أي تغيير واضح للمهمة.)" : "\n\n(No valid change was specified for the task.)";
+          } else {
+            await park(
+              { ...action, task_id: matches[0].id },
+              `قبل ما أنفّذ: تحديث مهمة "${matches[0].title}" (${changesAr.join("، ")}). ردّي بـ"تمام" للتأكيد أو "لا" للإلغاء.`,
+              `Before I do it: update task "${matches[0].title}" (${changesEn.join(", ")}). Reply "yes" to confirm or "no" to cancel.`
+            );
+          }
+        }
+      } else {
+        // split_project
+        const phases = (Array.isArray(action.phases) ? action.phases as { title?: unknown; tasks?: unknown }[] : [])
+          .filter((p) => p && typeof p.title === "string" && (p.title as string).trim())
+          .slice(0, 10);
+        if (!phases.length || typeof action.name !== "string" || !action.name.trim()) {
+          reply += locale === "ar" ? "\n\n(لم تصلني مراحل صالحة للمشروع. لم يتغيّر شيء.)" : "\n\n(No valid phases came through for the project. Nothing was changed.)";
+        } else {
+          const taskCount = phases.reduce((n, p) => n + (Array.isArray(p.tasks) ? p.tasks.filter((t) => t && typeof (t as { title?: unknown }).title === "string").length : 0), 0);
+          const phaseList = phases.map((p, i) => `${i + 1}. ${String(p.title).trim()}`);
+          await park(
+            action,
+            `هجهّز مشروع "${action.name}": ${phases.length} مراحل (${phaseList.join("، ")}) و ${taskCount} مهمة موزعة عليها. ردّي بـ"تمام" للتأكيد أو "لا" للإلغاء.`,
+            `I'll set up project "${action.name}": ${phases.length} phases (${phaseList.join(", ")}) and ${taskCount} tasks across them. Reply "yes" to confirm or "no" to cancel.`
+          );
+        }
+      }
     } else if (action.action === "create_task" && typeof action.title === "string" && action.title.trim()) {
       const priority = PRIORITIES.includes(action.priority as string) ? action.priority : "medium";
       const { error: e } = await supabase.from("tasks").insert({
@@ -168,25 +263,43 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
         due_at: asIso(action.due_at), priority, source: "ai",
       });
       await note(!e, "create_task", action, { ar: "تمت إضافة المهمة فعلًا إلى قائمتك.", en: "Task actually added to your list." });
-    } else if (action.action === "update_task" && typeof action.match === "string" && action.match.trim()) {
-      const { data: matches } = await supabase.from("tasks").select("id,title,status")
-        .eq("user_id", userId).in("status", ["todo", "in_progress"])
-        .ilike("title", `%${(action.match as string).replace(/[%_]/g, "").slice(0, 60)}%`).limit(3);
-      if (!matches || matches.length !== 1) {
+    } else if (action.action === "update_task" && ((typeof action.match === "string" && action.match.trim()) || typeof action.task_id === "string")) {
+      // Forced (confirmed) actions carry task_id resolved at parking time.
+      let task: { id: string; title: string } | null = null;
+      let matchCount = 0;
+      if (typeof action.task_id === "string") {
+        const { data: t } = await supabase.from("tasks").select("id,title")
+          .eq("id", action.task_id).eq("user_id", userId).maybeSingle();
+        task = t ?? null;
+      } else {
+        const { data: matches } = await supabase.from("tasks").select("id,title,status")
+          .eq("user_id", userId).in("status", ["todo", "in_progress"])
+          .ilike("title", `%${(action.match as string).replace(/[%_]/g, "").slice(0, 60)}%`).limit(3);
+        matchCount = matches?.length ?? 0;
+        if (matches && matches.length === 1) task = matches[0];
+      }
+      if (!task) {
+        // The task vanished or changed between parking and confirmation: close the parked row.
+        if (ctx.pendingId) {
+          await supabase.from("ai_actions").update({ status: "failed", output: { ok: false, reason: "task_not_found" }, executed_at: new Date().toISOString() }).eq("id", ctx.pendingId);
+        }
         reply += locale === "ar"
-          ? `\n\n(لم أجد مهمة واحدة مطابقة لـ"${action.match}" — ${matches?.length ? "وجدت أكثر من واحدة" : "لا توجد مهمة مفتوحة بهذا الاسم"}. لم يتغيّر شيء.)`
-          : `\n\n(I found ${matches?.length ? `${matches.length} open tasks` : "no open task"} matching "${action.match}", so nothing was changed. Be more specific.)`;
+          ? `\n\n(لم أجد مهمة واحدة مطابقة${typeof action.match === "string" ? ` لـ"${action.match}"` : ""} — ${matchCount > 1 ? "وجدت أكثر من واحدة" : "لا توجد مهمة مفتوحة بهذا الاسم"}. لم يتغيّر شيء.)`
+          : `\n\n(I found ${matchCount > 1 ? `${matchCount} open tasks` : "no open task"} matching${typeof action.match === "string" ? ` "${action.match}"` : " that task"}, so nothing was changed.${matchCount > 1 ? " Be more specific." : ""})`;
       } else {
         const patch: Record<string, unknown> = {};
         if (typeof action.status === "string" && ["todo", "in_progress", "done", "cancelled"].includes(action.status)) patch.status = action.status;
         if (typeof action.priority === "string" && PRIORITIES.includes(action.priority)) patch.priority = action.priority;
         if (action.due_at !== undefined) patch.due_at = asIso(action.due_at);
         if (!Object.keys(patch).length) {
+          if (ctx.pendingId) {
+            await supabase.from("ai_actions").update({ status: "failed", output: { ok: false, reason: "empty_patch" }, executed_at: new Date().toISOString() }).eq("id", ctx.pendingId);
+          }
           reply += locale === "ar" ? "\n\n(لم يصلني أي تغيير واضح للمهمة.)" : "\n\n(No valid change was specified for the task.)";
         } else {
           patch.updated_at = new Date().toISOString();
-          const { error: e } = await supabase.from("tasks").update(patch).eq("id", matches[0].id);
-          await note(!e, "update_task", { ...action, task_id: matches[0].id }, { ar: `تم تحديث "${matches[0].title}" فعلًا.`, en: `"${matches[0].title}" actually updated.` });
+          const { error: e } = await supabase.from("tasks").update(patch).eq("id", task.id);
+          await note(!e, "update_task", { ...action, task_id: task.id }, { ar: `تم تحديث "${task.title}" فعلًا.`, en: `"${task.title}" actually updated.` });
         }
       }
     } else if (action.action === "create_goal" && typeof action.title === "string" && action.title.trim()) {
@@ -277,7 +390,7 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
 
   // Memory extraction: pull durable facts from the USER's message only.
   const memoriesSaved: string[] = [];
-  if (memoryEnabled) {
+  if (memoryEnabled && !forced) {
     const extract = await groq(groqKey, [
       { role: "system", content:
         `Extract durable facts worth remembering about the user from the USER's message below. ` +
@@ -366,6 +479,33 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
     user_id: user.id, period, ai_messages: used + 1,
   }, { onConflict: "user_id,period" });
 
+  // Confirm-before-act: resolve any parked action for this conversation.
+  let forcedAction: Record<string, unknown> | null = null;
+  let pendingId: string | null = null;
+  let pendingCancelled = false;
+  {
+    const { data: pend } = await supabase.from("ai_actions").select("id,input,created_at")
+      .eq("user_id", user.id).eq("conversation_id", convId).eq("status", "pending_approval")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (pend) {
+      const fresh = Date.now() - new Date(pend.created_at as unknown as string).getTime() < 30 * 60 * 1000;
+      const intent = fresh ? confirmIntent(message) : null;
+      const reject = () => supabase.from("ai_actions")
+        .update({ status: "rejected", executed_at: new Date().toISOString() }).eq("id", pend.id);
+      if (intent === "confirm") {
+        forcedAction = (pend.input ?? null) as Record<string, unknown> | null;
+        pendingId = pend.id as string;
+        // Status flips to executed/failed when the action actually runs (note()).
+      } else if (intent === "cancel") {
+        await reject();
+        pendingCancelled = true;
+      } else {
+        // Expired or an unrelated message: never let a stale confirmation fire later.
+        await reject();
+      }
+    }
+  }
+
   const [{ data: history }, { data: profile }, { data: openTasks }, { data: settings }, { data: memories }, { data: goals }, { data: events }] = await Promise.all([
     supabase.from("messages").select("role,content").eq("conversation_id", convId)
       .order("created_at", { ascending: true }).limit(20),
@@ -410,6 +550,7 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
     `ACTION:{"action":"create_event","title":"...","start_at":"<ISO8601>","end_at":"<ISO8601 or null>"}`,
     `ACTION:{"action":"set_reminder","task_match":"<words from task title>","event_match":"<words from event title>","fire_at":"<ISO8601>"} (one of task_match/event_match)`,
     `ACTION:{"action":"split_project","name":"...","final_goal":"<... or null>","deadline":"<YYYY-MM-DD or null>","phases":[{"title":"...","tasks":[{"title":"...","due_date":"<YYYY-MM-DD>"}]}]} - creates a real project with phases and dated tasks. Use when the user wants a project broken down or planned over days/weeks. Distribute tasks realistically: a few per day, phases in order, nothing after the deadline.`,
+    `update_task and split_project are NOT executed right away: the system shows the user exactly what will change and asks them to confirm first. When you emit one of these, tell the user it needs their confirmation - never claim the change already happened.`,
     `If you need to look something up in long-term memory that is not listed below, reply with ONLY this line and nothing else: ACTION:{"action":"search_memory","query":"<search words>"} - the system will run the search and you will answer in a second turn.`,
     `For anything else (deleting, editing goals, sending messages), say you cannot do that yet.`,
     `Current open tasks (live from the database):${taskLines ? `\n${taskLines}` : " none"}`,
@@ -430,6 +571,7 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
     ctx: {
       supabase, groqKey, userId: user.id, convId, userMsgId: userMsg.id,
       message, locale, timezone, actionsEnabled, memoryEnabled, baseMessages, stream,
+      forcedAction, pendingId, pendingCancelled,
       anonKey: Deno.env.get("SUPABASE_ANON_KEY")!,
     },
   };
@@ -441,7 +583,25 @@ serve(async (req) => {
     const { error, ctx } = await setup(req);
     if (error) return error;
 
+    const cancelText = (locale: string) => locale === "ar"
+      ? "تمام، ألغيتها. لم يتغيّر شيء."
+      : "Cancelled. Nothing was changed.";
+    const storeAssistant = async (c: NonNullable<typeof ctx>, content: string) => {
+      await c.supabase.from("messages").insert({
+        conversation_id: c.convId, user_id: c.userId, role: "assistant", content,
+      });
+    };
+
     if (!ctx!.stream) {
+      if (ctx!.pendingCancelled) {
+        const text = cancelText(ctx!.locale);
+        await storeAssistant(ctx!, text);
+        return json({ conversation_id: ctx!.convId, reply: text, memories_saved: [] });
+      }
+      if (ctx!.forcedAction) {
+        const out = await finishChat(ctx!, "");
+        return json({ conversation_id: ctx!.convId, reply: out.reply, memories_saved: out.memoriesSaved });
+      }
       const chat = await groq(ctx!.groqKey, ctx!.baseMessages, 4096);
       if (chat.error) return json({ error: "ai_upstream_error", status: chat.status, detail: chat.error }, 502);
       const out = await finishChat(ctx!, chat.content);
@@ -454,12 +614,23 @@ serve(async (req) => {
       async start(controller) {
         const send = (obj: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
         try {
-          const first = await groqStream(c.groqKey, c.baseMessages, 4096, (d) => send({ delta: d }));
-          if (first.error) {
-            send({ error: "ai_upstream_error", status: first.status, detail: first.error });
-          } else {
-            const out = await finishChat(c, first.content);
+          if (c.pendingCancelled) {
+            const text = cancelText(c.locale);
+            await storeAssistant(c, text);
+            send({ delta: text });
+            send({ done: true, conversation_id: c.convId, reply: text, memories_saved: [] });
+          } else if (c.forcedAction) {
+            const out = await finishChat(c, "");
+            send({ delta: out.reply });
             send({ done: true, conversation_id: c.convId, reply: out.reply, memories_saved: out.memoriesSaved });
+          } else {
+            const first = await groqStream(c.groqKey, c.baseMessages, 4096, (d) => send({ delta: d }));
+            if (first.error) {
+              send({ error: "ai_upstream_error", status: first.status, detail: first.error });
+            } else {
+              const out = await finishChat(c, first.content);
+              send({ done: true, conversation_id: c.convId, reply: out.reply, memories_saved: out.memoriesSaved });
+            }
           }
         } catch (e) {
           send({ error: "internal", detail: String((e as Error)?.message ?? e) });
