@@ -236,3 +236,9 @@ Environment: prod edge functions, test user A, curl round-trips; Groq console vi
 NOTE voice samples: /downloads/mindos-voice-sample-en.wav (EN reply audio, 8.2s).
 Pending: AR sample re-validation after concat fix; push-to-talk frontend (mic button on chat page); barge-in; action-approval flow; browser QA once github.io loads recover.
 Result: 5 PASS + 2 fixed, 0 open FAIL.
+
+## Run 9 - Phase 5 voice threading + push-to-talk UI (Dec 2, 23:2x EET)
+- AR round-trip re-validated after WAV concat fix: HTTP 200, transcript exact, task created, 13.36s valid WAV (pcm_s16le 24kHz mono, ffprobe). PASS
+- ai-voice now accepts and returns conversation_id. Voice msg into existing conversation appends (2 -> 4 messages, same id). PASS
+- Frontend (mic button, speak toggle, barge-in stop, profile kill switch/memory/voice toggles) built, secret scan clean, deployed gh-pages e1bb6e44.
+- UNTESTED: mic UI in a real browser (github.io loads refused from cloud browser), kill-switch behaviour end to end, calendar re-verify, /ar RTL screenshots, DB cleanup.

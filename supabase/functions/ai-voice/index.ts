@@ -61,6 +61,7 @@ serve(async (req) => {
     const format = typeof body?.format === "string" ? body.format.slice(0, 10) : "webm";
     const locale = body?.locale === "ar" ? "ar" : "en";
     const speak = body?.speak !== false;
+    const conversationId = typeof body?.conversation_id === "string" ? body.conversation_id : null;
     if (typeof audioB64 !== "string" || !audioB64) return json({ error: "audio_base64 required" }, 400);
 
     const audioBytes = b64ToBytes(audioB64);
@@ -90,7 +91,7 @@ serve(async (req) => {
         apikey: anonKey,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ message: transcript, locale, stream: false }),
+      body: JSON.stringify({ message: transcript, locale, stream: false, conversation_id: conversationId }),
     });
     if (!chat.ok) return json({ error: `Chat failed: ${await chat.text()}`, transcript }, 502);
     const chatBody = await chat.json();
@@ -158,6 +159,7 @@ serve(async (req) => {
     return json({
       transcript,
       reply,
+      conversation_id: chatBody.conversation_id ?? conversationId,
       audio_base64: replyAudio,
       tts_error: ttsError,
       memories_saved: chatBody.memories_saved ?? [],

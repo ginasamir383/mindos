@@ -23,6 +23,15 @@ export default function ChatPage() {
   const [streaming, setStreaming] = useState("");
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
+  // Push-to-talk state
+  const [recording, setRecording] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [speakOn, setSpeakOn] = useState(true);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   async function loadConversations() {
     const supabase = createClient();
@@ -51,6 +60,9 @@ export default function ChatPage() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace(`/${locale}/login/`); return; }
+      const { data: st } = await supabase.from("user_settings").select("voice_settings").eq("user_id", user.id).maybeSingle();
+      const vs = (st?.voice_settings ?? {}) as { speak?: boolean };
+      if (typeof vs.speak === "boolean") setSpeakOn(vs.speak);
       await loadConversations();
       setReady(true);
     })();
@@ -152,6 +164,124 @@ export default function ChatPage() {
     setSending(false);
   }
 
+  function stopPlayback() {
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
+    setAudioPlaying(false);
+  }
+
+  function playReply(b64: string) {
+    stopPlayback();
+    const a = new Audio(`data:audio/wav;base64,${b64}`);
+    audioRef.current = a;
+    setAudioPlaying(true);
+    a.onended = () => setAudioPlaying(false);
+    a.onerror = () => setAudioPlaying(false);
+    a.play().catch(() => setAudioPlaying(false));
+  }
+
+  async function toggleSpeak() {
+    const next = !speakOn;
+    setSpeakOn(next);
+    if (!next) stopPlayback();
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: st } = await supabase.from("user_settings").select("voice_settings").eq("user_id", user.id).maybeSingle();
+    const vs = { ...((st?.voice_settings ?? {}) as object), speak: next };
+    await supabase.from("user_settings").upsert({ user_id: user.id, voice_settings: vs });
+  }
+
+  function pickMime(): string {
+    const cands = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+    if (typeof MediaRecorder === "undefined") return "";
+    return cands.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+  }
+
+  async function startRecording() {
+    setError("");
+    stopPlayback(); // barge-in: stop any playing reply
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mime = pickMime();
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        streamRef.current = null;
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        void sendVoice(blob);
+      };
+      recorderRef.current = rec;
+      rec.start(250);
+      setRecording(true);
+    } catch {
+      setError(t("noMic"));
+    }
+  }
+
+  function stopRecording() {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+    }
+    recorderRef.current = null;
+    setRecording(false);
+  }
+
+  async function micClick() {
+    if (voiceBusy) return;
+    if (recording) stopRecording();
+    else await startRecording();
+  }
+
+  function blobToB64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).split(",")[1] ?? "");
+      fr.onerror = reject;
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  async function sendVoice(blob: Blob) {
+    if (blob.size < 1000) return; // too short, ignore
+    setVoiceBusy(true);
+    setError("");
+    const supabase = createClient();
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const audio_base64 = await blobToB64(blob);
+      const fmt = blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "webm";
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/ai-voice`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+          Authorization: `Bearer ${session?.access_token ?? ""}`,
+        },
+        body: JSON.stringify({ audio_base64, format: fmt, locale, conversation_id: activeId, speak: speakOn }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body) { setError(t("voiceError")); setVoiceBusy(false); return; }
+      if (body.error === "no_speech") { setError(t("noSpeech")); setVoiceBusy(false); return; }
+      if (body.error) { setError(t("voiceError")); setVoiceBusy(false); return; }
+      const convId = body.conversation_id ?? activeId;
+      if (convId) setActiveId(convId);
+      if (convId) await loadMessages(convId); else if (body.transcript) {
+        setMessages((m) => [...m,
+          { id: `v-${Date.now()}`, role: "user", content: body.transcript, created_at: new Date().toISOString() },
+          { id: `vr-${Date.now()}`, role: "assistant", content: body.reply ?? "", created_at: new Date().toISOString() },
+        ]);
+      }
+      await loadConversations();
+      if (speakOn && body.audio_base64) playReply(body.audio_base64);
+    } catch {
+      setError(t("voiceError"));
+    }
+    setVoiceBusy(false);
+  }
+
   if (!ready) return <main className="min-h-screen flex items-center justify-center text-dim">{c("loading")}</main>;
 
   return (
@@ -190,13 +320,35 @@ export default function ChatPage() {
             <div ref={bottomRef} />
           </div>
           {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
-          <form onSubmit={send} className="flex gap-2 mt-3">
+          {recording && <p className="text-red-400 text-sm mt-2 animate-pulse">● {t("recording")}</p>}
+          {voiceBusy && <p className="text-dim text-sm mt-2">{t("voiceBusy")}</p>}
+          <form onSubmit={send} className="flex gap-2 mt-3 items-center">
+            <button
+              type="button"
+              onClick={toggleSpeak}
+              title={t("voiceReplies")}
+              className={`btn-ghost px-2 ${speakOn ? "" : "opacity-40"}`}
+            >
+              {speakOn ? "🔊" : "🔇"}
+            </button>
             <input
               className="input flex-1"
               placeholder={t("placeholder")}
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />
+            <button
+              type="button"
+              onClick={micClick}
+              disabled={voiceBusy}
+              title={t("mic")}
+              className={`btn-ghost px-3 ${recording ? "bg-red-600/60 animate-pulse" : ""}`}
+            >
+              {recording ? "⏹" : "🎤"}
+            </button>
+            {audioPlaying && (
+              <button type="button" onClick={stopPlayback} title={t("stopAudio")} className="btn-ghost px-2">⏸</button>
+            )}
             <button className="btn-primary" disabled={sending || !input.trim()}>{t("send")}</button>
           </form>
         </section>

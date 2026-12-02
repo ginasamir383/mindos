@@ -72,7 +72,15 @@
     "placeholder": "Message MINDOS...",
     "send": "Send",
     "thinking": "MINDOS is thinking...",
-    "sendError": "Could not reach MINDOS. Try again."
+    "sendError": "Could not reach MINDOS. Try again.",
+    "mic": "Voice message",
+    "recording": "Listening... tap to send",
+    "voiceBusy": "MINDOS is listening and replying...",
+    "voiceError": "Voice failed. Try again.",
+    "noMic": "Microphone unavailable. Check permission.",
+    "noSpeech": "I couldn't hear anything. Try again.",
+    "voiceReplies": "Voice replies on/off",
+    "stopAudio": "Stop playback"
   },
   "memory": {
     "title": "Memory",
@@ -218,5 +226,14 @@
       "completed": "Completed",
       "archived": "Archived"
     }
+  },
+  "profile": {
+    "settings": "Assistant settings",
+    "memoryEnabled": "Long-term memory",
+    "memoryHint": "MINDOS remembers your preferences and past chats.",
+    "actionsEnabled": "AI actions (kill switch)",
+    "actionsHint": "When off, MINDOS only chats; it never adds or edits tasks, events, goals or projects.",
+    "voiceSpeak": "Voice replies",
+    "voiceSpeakHint": "MINDOS reads replies out loud on the chat page."
   }
 }
