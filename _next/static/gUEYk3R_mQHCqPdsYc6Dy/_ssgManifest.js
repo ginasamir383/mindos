@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002F[locale]","\u002F[locale]\u002Fchat","\u002F[locale]\u002Fdashboard","\u002F[locale]\u002Fforgot-password","\u002F[locale]\u002Flogin","\u002F[locale]\u002Fmemory","\u002F[locale]\u002Fprofile","\u002F[locale]\u002Fsignup","\u002F[locale]\u002Ftasks"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()
