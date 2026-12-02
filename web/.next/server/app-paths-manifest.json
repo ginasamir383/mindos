@@ -1,0 +1,13 @@
+{
+  "/[locale]/dashboard/page": "app/[locale]/dashboard/page.js",
+  "/[locale]/forgot-password/page": "app/[locale]/forgot-password/page.js",
+  "/[locale]/login/page": "app/[locale]/login/page.js",
+  "/[locale]/page": "app/[locale]/page.js",
+  "/[locale]/profile/page": "app/[locale]/profile/page.js",
+  "/[locale]/signup/page": "app/[locale]/signup/page.js",
+  "/[locale]/tasks/page": "app/[locale]/tasks/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/page": "app/page.js"
+}

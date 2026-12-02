@@ -1,0 +1,13 @@
+{
+  "/[locale]/dashboard/page": "/[locale]/dashboard",
+  "/[locale]/forgot-password/page": "/[locale]/forgot-password",
+  "/[locale]/login/page": "/[locale]/login",
+  "/[locale]/page": "/[locale]",
+  "/[locale]/profile/page": "/[locale]/profile",
+  "/[locale]/signup/page": "/[locale]/signup",
+  "/[locale]/tasks/page": "/[locale]/tasks",
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/favicon.ico/route": "/favicon.ico",
+  "/page": "/"
+}
