@@ -146,3 +146,23 @@ Owner clarification: her account (ginasamir383@gmail.com) is the MINDOS admin, n
 | 3 | Removed from admin_users → cap enforced again (429) | PASS |
 | 4 | ginasamir383@gmail.com inserted as role=admin (verified via join select) | PASS |
 Note: destructive-query confirm dialog in the SQL editor initially blocked the delete; re-ran with confirmation and re-verified.
+
+## Run 5 — Phase 4 slice 1: tasks manager + goals (2026-12-02 ~21:52 EET)
+Scope: full tasks page (CRUD, subtasks, recurrence, priority/domain, kanban, overdue), goals page (CRUD, 7 types, milestones, progress), owner decision to remove the 30/day cap.
+
+| # | Test | Result |
+|---|------|--------|
+| 1 | Owner decision: counter at 45 (over old 30 cap) → send succeeds (200), counter keeps incrementing (46) | PASS |
+| 2 | Add task via UI with due + daily recurrence → row exact (9:00 Cairo = 07:00Z, recurrence.freq=daily) | PASS |
+| 3 | Toggle recurring task done → original completed_at set + next occurrence (Dec 4 07:00Z) auto-created | PASS |
+| 4 | Add subtask under "Buy groceries" → row with parent_task_id linked to the right parent | PASS |
+| 5 | Kanban view renders 3 columns with counts; done column shows completed; empty column note | PASS |
+| 6 | Kanban status dropdown: "Water the plants" → in_progress in DB | PASS |
+| 7 | Overdue badge: "1 overdue" for past-due task; overdue date shown red | PASS |
+| 8 | Add goal via UI (educational, target 2026-12-31) → row exact | PASS |
+| 9 | Add 2 milestones; toggle one done → goal progress_pct auto-recomputed to 50 in DB and slider shows 50 | PASS |
+| 10 | /ar/tasks renders RTL with Arabic strings (المهام، متأخرة، لوحة، يوميًا) | PASS |
+
+Bugs found: none. Notes: cap removal replaced the 429 test expectation from Run 4 (owner decision); usage_counters still tracked for the admin dashboard. Test data lives in the QA account (ginasamir383+mindos.test@gmail.com).
+
+Totals: 10 PASS / 0 FAIL.

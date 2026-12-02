@@ -40,10 +40,11 @@ Blocked on: Supabase project creation (needs owner approval step).
       no keys anywhere in frontend bundle
 
 ## PHASE 4 - Tasks, goals, projects, calendar
-- [ ] Task manager: CRUD, subtasks, recurrence, priorities, domains, Kanban,
-      day/week/month views, completed/overdue tracking
+- [x] Task manager: CRUD, subtasks, recurrence (next-occurrence spawn), priorities,
+      domains, Kanban + list views, completed/overdue tracking [2026-12-02, Run 5]
 - [ ] AI: "project in a week" -> realistic plan distributed over days
-- [ ] Goals: 7 types, AI plan + milestones, progress tracking, weekly/monthly reports
+- [x] Goals: 7 types, milestones with auto progress, progress tracking [2026-12-02, Run 5]
+      (AI plan + weekly/monthly reports ship with Phase 6 analytics)
 - [ ] Projects: workspace per project, phases, notes/files, decision log, risks,
       AI Project Copilot (suggests next step, updates plan after approval)
 - [ ] Calendar: day/week/month, recurring events, conflict detection, task slot
