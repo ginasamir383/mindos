@@ -294,10 +294,15 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
 
   // --- Rate limit: free tier daily AI message cap (usage_counters) ---
   const period = new Date().toISOString().slice(0, 10); // UTC day
+  // Owner/admin accounts are never rate-limited (usage is still counted).
+  const { data: adminRow } = await supabase.from("admin_users")
+    .select("user_id").eq("user_id", user.id).maybeSingle();
+  const isAdmin = !!adminRow;
+
   const { data: counter } = await supabase.from("usage_counters")
     .select("ai_messages").eq("user_id", user.id).eq("period", period).maybeSingle();
   const used = counter?.ai_messages ?? 0;
-  if (used >= FREE_DAILY_MESSAGES) {
+  if (!isAdmin && used >= FREE_DAILY_MESSAGES) {
     return { error: json({
       error: "daily_limit_reached",
       limit: FREE_DAILY_MESSAGES,

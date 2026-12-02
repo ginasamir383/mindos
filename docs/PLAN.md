@@ -25,17 +25,18 @@ Blocked on: Supabase project creation (needs owner approval step).
 - [ ] TEST: signup->verify->login->profile->data isolation between two test users
       -> RTL/AR and LTR/EN render -> mobile viewport
 
-## PHASE 3 - AI assistant + smart memory
-Blocked on: AI provider key decision (Groq reuse vs owner-supplied key).
-- [ ] Edge Function ai-chat: provider-agnostic LLM wrapper (Groq default), tool calling
-- [ ] Tools: create_task, create_goal, create_event, split_project, search_memory,
-      update_task, set_reminder (validated, permission-checked, logged in ai_actions)
-- [ ] Chat UI (streaming), conversation history, context retention per memory settings
-- [ ] memory-extract function: typed memories, dedupe/conflict handling, consent for
-      sensitive facts, pgvector semantic recall
-- [ ] Memory UI: browse, edit, delete, disable (spec 5)
-- [ ] Tier rate limiting via usage_counters
-- [ ] TEST: real conversations, task extraction from chat, memory save/recall/edit,
+## PHASE 3 - AI assistant + smart memory  [DONE 2026-12-02, QA Runs 2-4]
+- [x] Edge Function ai-chat: provider-agnostic LLM wrapper (Groq default), tool calling
+- [x] Tools: create_task, create_goal, create_event, search_memory, update_task,
+      set_reminder (validated, permission-checked, logged in ai_actions)
+      (split_project ships with Phase 4 projects)
+- [x] Chat UI (streaming SSE), conversation history, context retention per memory settings
+- [x] memory extraction in ai-chat: typed memories, dedupe/conflict via supersede,
+      sensitive-data guard; pgvector semantic recall DEFERRED (needs embeddings API key,
+      flagged to owner 2026-12-02)
+- [x] Memory UI: browse, edit, delete, disable (spec 5)
+- [x] Tier rate limiting via usage_counters (30 msgs/day free; admin accounts uncapped)
+- [x] TEST: real conversations, task extraction from chat, memory save/recall/edit,
       no keys anywhere in frontend bundle
 
 ## PHASE 4 - Tasks, goals, projects, calendar
@@ -74,6 +75,10 @@ Blocked on (iOS publish only): Apple Developer $99/yr - flagged; Android APK nee
 
 ## PHASE 8 - Subscriptions + admin dashboard
 Blocked on: Stripe account (flagged at Phase 8).
+OWNER CLARIFICATION 2026-12-02: tiers are for MINDOS end users; her own account
+(ginasamir383@gmail.com) is the admin account - already in admin_users, exempt from
+all usage caps (done in ai-chat). Plan prices/features must be editable from the
+admin panel (plans table + admin UI), not hardcoded.
 - [ ] 3 tiers wired to real limits; Stripe web checkout; Play/App billing
 - [ ] billing-webhook: server-side verification
 - [ ] Admin dashboard: users, active, subscriptions, AI usage, errors, plan/price

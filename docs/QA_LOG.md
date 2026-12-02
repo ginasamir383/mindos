@@ -136,3 +136,13 @@ Scope: new ai-chat tools (create_goal, create_event, update_task, set_reminder, 
 **Notes:** (a) one failed-send conversation row remains from the bug window (contains only the user message); harmless test data in the QA account. (b) pgvector semantic recall needs an embeddings API key — not available; current recall = recency injection (top 15) + ILIKE search_memory. Flag for owner decision. (c) sensitive-data guard added to extraction prompt (health/religion/politics/finance/credentials not stored unless user explicitly says remember).
 
 Totals: 12 PASS / 0 FAIL. Phase 3 checklist now fully covered except pgvector semantic recall (needs embeddings key) — everything else executed and tested.
+
+## Run 4 addendum — admin rate-limit exemption (2026-12-02 ~21:38 EET)
+Owner clarification: her account (ginasamir383@gmail.com) is the MINDOS admin, never usage-capped; tiers apply to end users only.
+| # | Test | Result |
+|---|------|--------|
+| 1 | Non-admin at 30/day cap → 429 daily_limit_reached | PASS |
+| 2 | Same user added to admin_users → 200 at cap, usage still counted (31) | PASS |
+| 3 | Removed from admin_users → cap enforced again (429) | PASS |
+| 4 | ginasamir383@gmail.com inserted as role=admin (verified via join select) | PASS |
+Note: destructive-query confirm dialog in the SQL editor initially blocked the delete; re-ran with confirmation and re-verified.
