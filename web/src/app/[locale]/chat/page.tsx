@@ -20,6 +20,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [streaming, setStreaming] = useState("");
   const [error, setError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -76,17 +77,77 @@ export default function ChatPage() {
     const optimistic: Message = { id: `tmp-${Date.now()}`, role: "user", content: text, created_at: new Date().toISOString() };
     setMessages((m) => [...m, optimistic]);
     setInput("");
-    const { data, error: fnErr } = await supabase.functions.invoke("ai-chat", {
-      body: { conversation_id: activeId, message: text, locale },
-    });
-    if (fnErr || !data?.reply) {
-      setError(t("sendError"));
+
+    const fail = (msg: string) => {
+      setError(msg);
       setMessages((m) => m.filter((x) => x.id !== optimistic.id));
       setInput(text);
-    } else {
-      setActiveId(data.conversation_id);
-      await loadMessages(data.conversation_id);
+      setStreaming("");
+      setSending(false);
+    };
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/ai-chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          Authorization: `Bearer ${session?.access_token ?? ""}`,
+        },
+        body: JSON.stringify({ conversation_id: activeId, message: text, locale }),
+      });
+      if (!res.ok || !res.body) {
+        let serverMsg = "";
+        try { const b = await res.json(); if (b?.message) serverMsg = b.message; } catch { /* generic */ }
+        fail(serverMsg || t("sendError"));
+        return;
+      }
+
+      // SSE stream: {delta} lines, then one {done, conversation_id, reply}.
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let raw = "";
+      let donePayload: { conversation_id: string; reply: string } | null = null;
+      let streamErr = "";
+      const visible = (full: string) => {
+        const nl = full.lastIndexOf("\n");
+        const head = nl >= 0 ? full.slice(0, nl) : "";
+        const tail = nl >= 0 ? full.slice(nl + 1) : full;
+        const headShown = head.split("\n").filter((l) => !l.trimStart().startsWith("ACTION:")).join("\n");
+        const t = tail.trimStart();
+        const tailShown = "ACTION:".startsWith(t) || t.startsWith("ACTION:") ? "" : tail;
+        return (headShown + (headShown && tailShown ? "\n" : "") + tailShown).trimStart();
+      };
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (!line.startsWith("data:")) continue;
+          try {
+            const payload = JSON.parse(line.slice(5).trim());
+            if (payload.delta) { raw += payload.delta; setStreaming(visible(raw)); }
+            else if (payload.done) donePayload = payload;
+            else if (payload.error) streamErr = payload.detail || payload.error;
+          } catch { /* partial line */ }
+        }
+      }
+      setStreaming("");
+      if (streamErr || !donePayload) {
+        fail(streamErr ? t("sendError") : t("sendError"));
+        return;
+      }
+      setActiveId(donePayload.conversation_id);
+      await loadMessages(donePayload.conversation_id);
       await loadConversations();
+    } catch {
+      fail(t("sendError"));
+      return;
     }
     setSending(false);
   }
@@ -124,7 +185,8 @@ export default function ChatPage() {
                 {m.content}
               </div>
             ))}
-            {sending && <div className="self-start text-dim text-sm px-4">{t("thinking")}</div>}
+            {streaming && <div className="max-w-[85%] px-4 py-2 rounded-2xl whitespace-pre-wrap text-sm self-start bg-white/10">{streaming}</div>}
+            {sending && !streaming && <div className="self-start text-dim text-sm px-4">{t("thinking")}</div>}
             <div ref={bottomRef} />
           </div>
           {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
