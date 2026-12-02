@@ -219,6 +219,47 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
         });
         await note(!e, "set_reminder", action, { ar: "تم ضبط التذكير فعلًا.", en: "Reminder actually set." });
       }
+    } else if (action.action === "split_project" && typeof action.name === "string" && action.name.trim() && Array.isArray(action.phases)) {
+      const phases = (action.phases as { title?: unknown; tasks?: unknown }[])
+        .filter((p) => p && typeof p.title === "string" && (p.title as string).trim())
+        .slice(0, 10) as { title: string; tasks?: { title?: unknown; due_date?: unknown }[] }[];
+      if (!phases.length) {
+        reply += locale === "ar" ? "\n\n(لم تصلني مراحل صالحة للمشروع. لم يتغيّر شيء.)" : "\n\n(No valid phases came through for the project. Nothing was changed.)";
+      } else {
+        const deadline = typeof action.deadline === "string" && /^\d{4}-\d{2}-\d{2}$/.test(action.deadline as string) ? action.deadline : null;
+        const { data: proj, error: pe } = await supabase.from("projects").insert({
+          user_id: userId, name: (action.name as string).trim().slice(0, 200),
+          final_goal: typeof action.final_goal === "string" ? (action.final_goal as string).trim().slice(0, 500) : null,
+          deadline,
+        }).select("id").single();
+        if (pe || !proj) {
+          await note(false, "split_project", action, { ar: "تعذّر إنشاء المشروع.", en: "Could not create the project." });
+        } else {
+          const phaseRows = phases.map((p, i) => ({ user_id: userId, project_id: proj.id, title: p.title.trim().slice(0, 200), sort_order: i }));
+          const { data: insertedPhases, error: phe } = await supabase.from("project_phases").insert(phaseRows).select("id");
+          let taskCount = 0;
+          if (!phe && insertedPhases) {
+            const taskRows: Record<string, unknown>[] = [];
+            for (const p of phases) {
+              const tasks = Array.isArray(p.tasks) ? p.tasks.slice(0, 12) : [];
+              for (const t of tasks) {
+                if (!t || typeof t.title !== "string" || !t.title.trim()) continue;
+                const due = typeof t.due_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date) ? `${t.due_date}T12:00:00Z` : null;
+                taskRows.push({ user_id: userId, project_id: proj.id, title: t.title.trim().slice(0, 200), due_at: due, priority: "medium", source: "ai" });
+              }
+            }
+            if (taskRows.length) {
+              const { error: te } = await supabase.from("tasks").insert(taskRows);
+              if (!te) taskCount = taskRows.length;
+            }
+          }
+          const nPhases = insertedPhases?.length ?? 0;
+          await note(nPhases === phases.length, "split_project", { ...action, project_id: proj.id }, {
+            ar: `تم إنشاء المشروع فعلًا: ${nPhases} مراحل و ${taskCount} مهمة موزعة على الأيام.`,
+            en: `Project actually created: ${nPhases} phases and ${taskCount} tasks spread across the days.`,
+          });
+        }
+      }
     } else {
       reply += locale === "ar" ? "\n\n(هذا النوع من الإجراء غير مدعوم بعد.)" : "\n\n(That action type isn't supported yet.)";
     }
@@ -365,8 +406,9 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
     `ACTION:{"action":"create_goal","title":"...","type":"educational|career|financial|personal|health|social|creative","target_date":"<YYYY-MM-DD or null>"}`,
     `ACTION:{"action":"create_event","title":"...","start_at":"<ISO8601>","end_at":"<ISO8601 or null>"}`,
     `ACTION:{"action":"set_reminder","task_match":"<words from task title>","event_match":"<words from event title>","fire_at":"<ISO8601>"} (one of task_match/event_match)`,
+    `ACTION:{"action":"split_project","name":"...","final_goal":"<... or null>","deadline":"<YYYY-MM-DD or null>","phases":[{"title":"...","tasks":[{"title":"...","due_date":"<YYYY-MM-DD>"}]}]} - creates a real project with phases and dated tasks. Use when the user wants a project broken down or planned over days/weeks. Distribute tasks realistically: a few per day, phases in order, nothing after the deadline.`,
     `If you need to look something up in long-term memory that is not listed below, reply with ONLY this line and nothing else: ACTION:{"action":"search_memory","query":"<search words>"} - the system will run the search and you will answer in a second turn.`,
-    `For anything else (deleting, editing goals/projects, sending messages), say you cannot do that yet.`,
+    `For anything else (deleting, editing goals, sending messages), say you cannot do that yet.`,
     `Current open tasks (live from the database):${taskLines ? `\n${taskLines}` : " none"}`,
     `Active goals (live):${goalLines ? `\n${goalLines}` : " none"}`,
     `Upcoming events (live):${eventLines ? `\n${eventLines}` : " none"}`,

@@ -199,3 +199,27 @@ Environment: prod site (ginasamir383.github.io/mindos, gh-pages 967117b5), test 
 - Calendar nav "prev/next month" buttons.
 
 Result so far: 15 PASS, 3 fixed-pending-reverify, 0 open FAIL.
+
+## Run 7 - 2026-12-02 ~22:37-22:50 EET - split_project tool + Arabic E2E (API-level, github.io browser block ongoing)
+Environment: prod edge function ai-chat (redeployed via Supabase dashboard), test user A, curl from workspace.
+
+### split_project (Phase 4 AI project planner)
+1. PASS deploy: updated ai-chat (26495 chars) via dashboard Monaco setValue + Deploy updates + confirm; functions list reloaded clean.
+2. PASS E2E EN: "launch my online pharmacy store in one week" -> reply with 5-phase dated plan + ACTION executed: project "Launch online pharmacy store" (deadline 2026-12-09), 5 phases sort_order 0-4, 15 tasks with due dates distributed 12-02..12-09 (none after deadline, noon UTC = correct Cairo day), source=ai. All verified via REST queries.
+3. PASS ai_actions audit row: tool_name=split_project, status=executed, output.ok=true.
+4. PASS validation guards in code: phases filtered/capped at 10, tasks 12/phase, YYYY-MM-DD regex on deadline/due_date, title trimming.
+
+### Arabic E2E (locale=ar, API)
+5. PASS Arabic request "ضيفيلي مهمة: أراجع رواتب الصيدلية بكرة الساعة 10 الصبح" -> Arabic feminine-address reply + task "مراجعة رواتب الصيدلية" in DB with due_at 2026-12-03T08:00:00Z (= Dec 3, 10:00 Cairo). Relative Arabic date + timezone both correct.
+
+### RTL evidence (static, served)
+6. PASS /ar/calendar/, /ar/projects/, /ar/dashboard/ all serve <html lang="ar" dir="rtl">.
+7. PASS ar.json message catalogs complete: calendar 15/15 keys, projects 25/25 keys vs en.json (no missing, no extra).
+
+### Still pending (github.io document loads refused from cloud browser since ~22:10, curl unaffected; both config-h and config-b tried, supabase.com loads fine on the same browser)
+- Visual UI re-verify of the 3 Run-6 calendar fixes (chunk-level evidence already confirmed: served calendar chunk byte-identical to fixed local build).
+- Visual RTL screenshots for calendar + projects.
+- Calendar prev/next month nav click-through.
+- DB cleanup of QA leftovers (QA project beta; QA project alpha archived; pharmacy-store test project + 15 tasks; QA task مراجعة رواتب).
+
+Result: 7 PASS, 0 FAIL. split_project ships Phase 4's AI planner line.

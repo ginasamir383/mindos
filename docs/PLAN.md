@@ -42,7 +42,7 @@ Blocked on: Supabase project creation (needs owner approval step).
 ## PHASE 4 - Tasks, goals, projects, calendar
 - [x] Task manager: CRUD, subtasks, recurrence (next-occurrence spawn), priorities,
       domains, Kanban + list views, completed/overdue tracking [2026-12-02, Run 5]
-- [ ] AI: "project in a week" -> realistic plan distributed over days
+- [x] AI: "project in a week" -> realistic plan distributed over days (split_project, Run 7 QA PASS)
 - [x] Goals: 7 types, milestones with auto progress, progress tracking [2026-12-02, Run 5]
       (AI plan + weekly/monthly reports ship with Phase 6 analytics)
 - [x] Projects: workspace per project, phases, notes, decision log, risks
