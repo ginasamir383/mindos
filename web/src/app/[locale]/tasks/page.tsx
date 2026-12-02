@@ -23,6 +23,7 @@ export default function TasksPage() {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
   const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   async function load() {
     const supabase = createClient();
@@ -46,7 +47,8 @@ export default function TasksPage() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || saving) return;
+    setSaving(true);
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     await supabase.from("tasks").insert({
@@ -58,6 +60,7 @@ export default function TasksPage() {
     setTitle("");
     setDue("");
     await load();
+    setSaving(false);
   }
 
   async function toggle(task: Task) {
@@ -88,7 +91,7 @@ export default function TasksPage() {
       <form onSubmit={add} className="card flex flex-col sm:flex-row gap-3 mb-6">
         <input className="input flex-1" placeholder={t("newTask")} value={title} onChange={(e) => setTitle(e.target.value)} />
         <input className="input sm:w-48" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
-        <button className="btn-primary">+</button>
+        <button className="btn-primary" disabled={saving}>+</button>
       </form>
 
       <div className="flex flex-col gap-2">

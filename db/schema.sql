@@ -342,3 +342,9 @@ create trigger on_auth_user_created
 
 -- Storage buckets (created via dashboard or CLI): avatars, attachments, project-files
 -- Bucket policies: owner folder per user id, same isolation model.
+
+-- API role privileges (RLS still governs row-level access).
+-- The anon role intentionally gets NO grants: unauthenticated reads are denied.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
