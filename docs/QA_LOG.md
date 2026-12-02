@@ -276,3 +276,14 @@ Scope: update_task and split_project now park in ai_actions (status pending_appr
 6. PASS cleanup: 3 test tasks, 1 test project (phases cascade, 4 project tasks orphaned by on-delete-set-null, deleted by id) removed.
 NOTE: ElevenLabs console cleanup done earlier this run: stray API key ...5858 deleted (only TTS-scoped ...76f4 remains). github.io still refuses to load in the cloud browser on both config-h and config-b ("This page couldn't load"); site serves fine via curl (200, dir="rtl"). /ar/calendar visual QA remains pending.
 Result: 6 PASS, 0 FAIL.
+
+## Run 13 - Confirm-before-act: extended scope (Dec 3, ~01:24-01:26 EET)
+Prompted by main's QA-gap review. Live against prod, test user A.
+
+1. PASS duplicate confirmation: after a confirmed update executed, a second bare "تمام" did NOT re-execute (priority stayed high, exactly one executed update_task row). The model re-emitted the same action and it was parked again (pending_approval), then auto-rejected by the next unrelated message. Note: a repeated bare confirmation can re-park the same change; execution of that re-parked action is idempotent (same values), so no data-integrity issue.
+2. PASS create_task, create_goal, create_event, set_reminder execute immediately with no confirmation step (verified rows in tasks/goals/events/reminders + ai_actions executed). This is the designed scope: confirmation gates only update_task and split_project.
+3. PASS delete: asked to delete a task, the model answered it cannot delete (no delete action exists); task untouched, no ai_actions row.
+4. PASS cleanup: test goal/event/task and all test reminders removed; the pending push reminder from the Run 11 voice test (fire_at 2026-12-03 16:00Z, push channel not yet wired) and its duplicate "Call supplier" task removed.
+OBSERVATION: legacy QA fixture "Buy groceries" (test user A) absent from the task list after this run with no matching delete in these steps; no delete path exists in the product code. Account state now verified directly: 8 intentional QA fixtures remain.
+VERIFIED SCOPE of confirm-before-act (for the final report): gates update_task and split_project only, in both typed chat and voice (shared ai-chat brain); create_task/create_goal/create_event/set_reminder execute immediately; search_memory is a read; delete/edit-goal/message-sending are not supported and the assistant says so.
+Result: 4 PASS, 0 FAIL.
