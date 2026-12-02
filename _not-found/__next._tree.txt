@@ -1,4 +1,4 @@
 :HL["/mindos/_next/static/chunks/3j0e-3rbv3fqp.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"gUEYk3R_mQHCqPdsYc6Dy","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"tm15OMHEYHF_QTF-VeA4f","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
