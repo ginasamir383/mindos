@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { GOOGLE_OAUTH_ENABLED } from "@/lib/features";
 
 export default function LoginPage() {
   const t = useTranslations("auth");
@@ -51,7 +52,7 @@ export default function LoginPage() {
           {error && <p className="text-red-400 text-sm">{error}</p>}
           <button className="btn-primary" disabled={busy}>{busy ? "..." : t("login")}</button>
         </form>
-        <button onClick={signInGoogle} className="btn-ghost w-full mt-3">{t("google")}</button>
+        {GOOGLE_OAUTH_ENABLED && <button onClick={signInGoogle} className="btn-ghost w-full mt-3">{t("google")}</button>}
         <div className="flex justify-between mt-4 text-sm">
           <Link className="text-dim hover:underline" href={`/${locale}/forgot-password/`}>{t("forgot")}</Link>
           <Link className="text-dim hover:underline" href={`/${locale}/signup/`}>{t("noAccount")} {t("signup")}</Link>
