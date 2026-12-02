@@ -56,3 +56,36 @@ Test accounts:
 - Password reset flow end-to-end (email delivery).
 - Rate limiting / brute-force behavior.
 - Features depending on unconfigured external APIs: AI chat (Groq Edge Function, Phase 3), push notifications (Firebase, Phase 6), payments (Stripe, Phase 8).
+
+## Run 2 — 2026-12-02 (Phase 3: AI chat, Edge Function + Groq)
+
+Environment: live Supabase Edge Function `ai-chat` (model `openai/gpt-oss-120b`; `llama-3.3-70b-versatile` retired by Groq 2026-08-16), live Pages site, user A JWT via curl + signed-in browser.
+
+### Results: 10 PASS / 2 FAIL found and fixed / 2 notes
+
+| # | Area | Test | Method | Result |
+|---|------|------|--------|--------|
+| 1 | Function auth | No Authorization header | curl | PASS — 401 "unauthorized" (after fix #1) |
+| 2 | Function auth | Valid user JWT | curl | PASS — request processed |
+| 3 | Secret | GROQ_API_KEY set as function secret | Dashboard + vault fill (user-approved) | PASS — visible under Custom secrets after reload; value never printed |
+| 4 | AI reply | Grounded answer lists live tasks | curl | PASS — reply named the real open task with priority |
+| 5 | AI reply | Follow-up uses conversation history | curl (same conversation_id) | PASS — resolved "it" to the task, honestly reported no due date |
+| 6 | AI reply | Arabic message | curl, locale=ar | PASS — reply in Arabic, grounded in live data |
+| 7 | Persistence | Messages stored (both roles), reload shows thread | DB read + UI reload | PASS |
+| 8 | UI | Chat page: send, thinking state, reply render, conversation list | Browser | PASS |
+| 9 | UI | Error path with secret unset: shows error, restores typed message | Browser | PASS |
+| 10 | AI action | "Add a task" creates a REAL task row (source=ai) | curl + DB verify | PASS (after fix #2) — title/priority/due correct, visible on Tasks page |
+| 11 | AI action | Timezone: "Friday 5pm" in Africa/Cairo | curl + DB verify | PASS — due_at = 15:00 UTC (17:00 Cairo) |
+| 12 | i18n | /ar/chat RTL | Browser + screenshot | PASS — full RTL layout, Arabic strings |
+
+### Bugs found and fixed
+1. **Auth check ran after the config check** — unauthenticated callers could probe function state. Reordered; verified 401 without JWT.
+2. **AI claimed to add a task it never added** (no write path existed; DB confirmed no row). Fixed with a server-side action protocol: the model emits an ACTION line, the function executes it under the caller's JWT (RLS applies), strips the line, and appends a confirmation ONLY on success or an honest failure note otherwise. Re-tested: real row created (source=ai).
+
+### Notes
+1. Markdown is rendered as plain text in chat bubbles (formatting pass planned).
+2. A failed upstream AI call leaves the user's message stored without a reply (history preserved by design).
+3. Orphan conversation from the failed model call was deleted during testing.
+
+### Not tested yet
+- Rate limiting on the function, token limits/usage caps enforcement, voice input, other action types (edit/delete/complete task, goals, events) — later phases.
