@@ -45,9 +45,10 @@ Blocked on: Supabase project creation (needs owner approval step).
 - [ ] AI: "project in a week" -> realistic plan distributed over days
 - [x] Goals: 7 types, milestones with auto progress, progress tracking [2026-12-02, Run 5]
       (AI plan + weekly/monthly reports ship with Phase 6 analytics)
-- [ ] Projects: workspace per project, phases, notes/files, decision log, risks,
-      AI Project Copilot (suggests next step, updates plan after approval)
-- [ ] Calendar: day/week/month, recurring events, conflict detection, task slot
+- [x] Projects: workspace per project, phases, notes, decision log, risks
+      (Run 6 QA: 9 PASS. Remaining: file attachments, AI Project Copilot)
+- [x] Calendar: day/week/month, conflict detection, tasks on due days
+      (Run 6 QA: 6 PASS + 3 fixes deployed; re-verify + recurring events + prev/next nav pending)
       suggestions, timezone support
 - [ ] TEST: every CRUD path, sync across two browsers, conflict detection
 

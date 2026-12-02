@@ -166,3 +166,36 @@ Scope: full tasks page (CRUD, subtasks, recurrence, priority/domain, kanban, ove
 Bugs found: none. Notes: cap removal replaced the 429 test expectation from Run 4 (owner decision); usage_counters still tracked for the admin dashboard. Test data lives in the QA account (ginasamir383+mindos.test@gmail.com).
 
 Totals: 10 PASS / 0 FAIL.
+
+## Run 6 - 2026-12-02 ~22:00-22:25 EET - Phase 4 slice 2: calendar + projects
+Environment: prod site (ginasamir383.github.io/mindos, gh-pages 967117b5), test user A, cloud browser config-h then config-b (config-h hit intermittent github.io document-load failures mid-run; curl unaffected; recovered on config-b ~22:20).
+
+### Calendar (UI, executed)
+1. PASS month view renders December 2026 Monday-start grid, events (10:00 pharmacy staff meeting = 08:00Z correct Cairo tz), task chips on due days, "All events in range" list, tz label.
+2. FAIL->FIXED month "+N more" badge showed "+-1" (negative remainder math). Fix: max(0,...) per part. Verified in build; UI re-verify pending browser.
+3. PASS add event via UI ("QA conflict meeting" Dec 3 10:30-11:30 overlapping staff meeting) -> row in events table (08:30-09:30Z), conflict badge: header "1 conflicts", warning glyph on both events in week view and list "Overlaps another event".
+4. PASS week view: Mon 30 Nov - Sun 6 Dec range, per-day events+tasks, conflict markers.
+5. PASS day view: single day (Wed 2 Dec) with its task.
+6. FAIL->FIXED day/week "All events in range" list showed out-of-range events (fixed ±1/+2 month fetch range). Fix: listEvents memo filters by view (day= sameDay, week= week range, month= cursor month). UI re-verify pending browser.
+7. FAIL->FIXED edit event: datetime-local inputs were pre-filled with raw UTC slice -> saving an untouched time shifted it -2h (10:30 became 06:30Z, verified in DB). Fix: toLocalInput() browser-local conversion. DB row restored to 08:30Z. UI re-verify pending browser.
+8. PASS edit title via UI persisted ("QA conflict meeting EDITED" in DB).
+9. PASS delete event via UI removed from DB (verified empty query).
+
+### Projects (UI + REST, executed)
+10. PASS REST data layer: project create (RLS requires user_id in payload), 3 phases insert, phase status transitions (204), note insert, decision_log/risks jsonb patch, progress patch.
+11. PASS projects list shows project card with status, goal, 33%, deadline.
+12. PASS workspace opens: phases with status icons, notes list, decision log, risks, archive button.
+13. PASS phase advance via UI cycles pending->in_progress->done (DB verified); progress auto-recompute 67% after 2/3 done (UI + DB verified).
+14. PASS add decision via UI -> decision_log[{text,at}] in DB.
+15. PASS add risk via UI (medium default) -> risks[{title,level,at}] in DB; risk chip renders colored level badge.
+16. PASS remove risk via UI.
+17. PASS archive via UI -> status=archived in DB, card leaves active list, empty state shown.
+18. PASS add project via UI form -> "QA project beta" appears.
+19. NOTE earlier REST test data used wrong jsonb key names ({risk,mitigation} vs UI {title,level,at}) causing "projects.risk.undefined" label; test-data issue not UI bug; rows reset and UI-driven entries verified correct.
+
+### Pending (blocked by flaky github.io document loads from cloud browser, curl fine)
+- UI re-verify of fixes #2, #6, #7 (code built+deployed in 967117b5, verified present in served chunks).
+- /ar/calendar and /ar/projects RTL spot-check.
+- Calendar nav "prev/next month" buttons.
+
+Result so far: 15 PASS, 3 fixed-pending-reverify, 0 open FAIL.
