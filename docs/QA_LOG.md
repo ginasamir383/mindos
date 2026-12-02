@@ -252,3 +252,15 @@ Result: 5 PASS + 2 fixed, 0 open FAIL.
 - Test user A: deleted 3 QA projects (alpha, beta, pharmacy launch), 27 leftover QA tasks (project tasks, pharmacy salary and supplier tasks from voice tests). 9 original test tasks remain. Done via REST under RLS.
 
 - /ar/projects RTL visual check (Dec 3 00:23, real browser screenshot): PASS (brand and title right-aligned, back left, feminine copy). /ar/calendar still pending.
+
+## Run 11 - ElevenLabs Egyptian voice switch (Dec 3, ~00:30-00:54 EET)
+Context: user approved the ElevenLabs Egyptian voice sample ("تمام", wamid ...D7CRkUA 00:53:17) as the primary Arabic reply voice, Orpheus Saudi as fallback. Free tier approved by her earlier voice note.
+
+1. PASS ai-voice rewritten: for ar, ElevenLabs TTS (voice id MIXwxNqbg3MHwtN3K5hb, model eleven_multilingual_v2, output pcm_24000 wrapped in WAV) is tried first; any ElevenLabs failure (missing key, quota, error) falls back to Orpheus Saudi with tts_engine reported. EN unchanged (Orpheus English).
+2. PASS deploy: new ai-voice revision via Supabase dashboard editor, "Deploy updates" confirmed (cloud browser, config-h).
+3. PASS secret: ELEVENLABS_API_KEY saved from vault ("ElevenLabs API key - MINDOS") via dashboard secrets page; verified listed alongside GROQ_API_KEY; key value never printed or logged.
+4. PASS AR round-trip post-switch with real user A JWT: HTTP 200 in 8.8s, transcript "ضيفي مهمة أتصل بالمورد بكرة" exact, reply confirmed task "اتصل بالمورد" created, tts_error: null, conversation_id 9aa496cd-6a8a-4da5-a843-cb130666db8f.
+5. PASS returned audio validated by ffprobe: WAV pcm_s16le, 24000 Hz, 14.8s — the ElevenLabs pcm_24000 path (distinct from Orpheus chunk output), confirming the Egyptian voice actually served the reply.
+Evidence: /downloads/mindos-voice-reply-ar-egyptian.wav (full round-trip reply audio).
+Result: 5 PASS, 0 FAIL.
+Pending: delete stray unscoped ElevenLabs key (...5858, no permissions; working key ...76f4 is TTS-only) — needs ElevenLabs console; /ar/calendar RTL visual QA; action-approval (confirm-before-act) flow.
