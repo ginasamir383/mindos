@@ -11,7 +11,7 @@ Test accounts:
 - B: ginasamir383+mindos.test2@gmail.com (email/password)
 - Google: ginasamir383@gmail.com (Google OAuth)
 
-### Results: 16 PASS / 1 FAIL (fixed and re-tested) / 4 minor notes
+### Results: 24 PASS / 1 FAIL found and fixed (re-tested PASS) / 5 minor notes
 
 | # | Area | Test | Method | Result |
 |---|------|------|--------|--------|
@@ -27,7 +27,7 @@ Test accounts:
 | 10 | Tasks | Toggle done | UI + API read-back | PASS — status=done, completed_at set |
 | 11 | Tasks | Delete (soft) | UI + API | PASS — status=cancelled, hidden from list |
 | 12 | Tasks | Persistence after refresh | UI reload | PASS — task + done state intact |
-| 13 | Tasks | Double-click submit | UI: 2 rapid clicks | FAIL → FIXED — duplicate rows created (no debounce). Fix: saving-state guard + disabled button. Re-tested PASS (see Run 2) |
+| 13 | Tasks | Double-click submit | UI: 2 rapid clicks | FAIL → FIXED — duplicate rows created (no debounce). Fix: saving-state guard + disabled button; re-tested live after redeploy: 1 row created (PASS) |
 | 14 | RLS | Anon key reads tasks | curl, publishable key only | PASS — HTTP 401 permission denied |
 | 15 | RLS | A reads own / B reads tasks | curl with user JWTs | PASS — A sees own, B sees [] |
 | 16 | RLS | B reads A's rows by explicit user_id filter | curl | PASS — [] |
