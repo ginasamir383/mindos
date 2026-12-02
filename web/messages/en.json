@@ -161,5 +161,62 @@
       "achieved": "Achieved",
       "dropped": "Dropped"
     }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "add": "Add event",
+    "addPlaceholder": "New event...",
+    "descPlaceholder": "Description (optional)",
+    "start": "Start",
+    "end": "End",
+    "today": "Today",
+    "prev": "Previous",
+    "next": "Next",
+    "view": {
+      "month": "Month",
+      "week": "Week",
+      "day": "Day"
+    },
+    "conflict": "Overlaps another event",
+    "conflicts": "conflicts",
+    "emptyDay": "Nothing scheduled",
+    "empty": "No events in this period. Add one, or ask MINDOS in chat.",
+    "allEvents": "All events in range"
+  },
+  "projects": {
+    "title": "Projects",
+    "add": "Add project",
+    "addBtn": "Add",
+    "namePlaceholder": "Project name...",
+    "finalGoalPlaceholder": "Final goal (optional)",
+    "deadline": "Deadline",
+    "empty": "No projects yet. What are you building?",
+    "allProjects": "All projects",
+    "archive": "Archive",
+    "progress": "Progress",
+    "statusLabel": "Status",
+    "phases": "Phases",
+    "noPhases": "No phases yet",
+    "addPhase": "New phase...",
+    "notes": "Notes",
+    "noNotes": "No notes yet",
+    "addNote": "Write a note...",
+    "decisions": "Decision log",
+    "noDecisions": "No decisions recorded",
+    "addDecision": "Record a decision...",
+    "risks": "Risks",
+    "noRisks": "No risks tracked",
+    "addRisk": "Add a risk...",
+    "risk": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "status": {
+      "active": "Active",
+      "on_hold": "On hold",
+      "completed": "Completed",
+      "archived": "Archived"
+    }
   }
 }

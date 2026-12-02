@@ -76,6 +76,8 @@ export default function DashboardPage() {
           <Link href={`/${locale}/dashboard/`} className="hover:underline">{nav("dashboard")}</Link>
           <Link href={`/${locale}/tasks/`} className="hover:underline">{nav("tasks")}</Link>
           <Link href={`/${locale}/goals/`} className="hover:underline">{nav("goals")}</Link>
+          <Link href={`/${locale}/calendar/`} className="hover:underline">{nav("calendar")}</Link>
+          <Link href={`/${locale}/projects/`} className="hover:underline">{nav("projects")}</Link>
           <Link href={`/${locale}/chat/`} className="hover:underline">{nav("assistant")}</Link>
           <Link href={`/${locale}/memory/`} className="hover:underline">{nav("memory")}</Link>
           <button onClick={logout} className="hover:underline">{c("logout")}</button>

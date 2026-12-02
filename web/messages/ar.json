@@ -161,5 +161,62 @@
       "achieved": "مُحقق",
       "dropped": "متروك"
     }
+  },
+  "calendar": {
+    "title": "التقويم",
+    "add": "أضيفي موعدًا",
+    "addPlaceholder": "موعد جديد...",
+    "descPlaceholder": "وصف (اختياري)",
+    "start": "البداية",
+    "end": "النهاية",
+    "today": "اليوم",
+    "prev": "السابق",
+    "next": "التالي",
+    "view": {
+      "month": "شهر",
+      "week": "أسبوع",
+      "day": "يوم"
+    },
+    "conflict": "يتعارض مع موعد آخر",
+    "conflicts": "تعارضات",
+    "emptyDay": "لا شيء مجدول",
+    "empty": "لا مواعيد في هذه الفترة. أضيفي واحدًا، أو اطلبي من MINDOS في المحادثة.",
+    "allEvents": "كل المواعيد في النطاق"
+  },
+  "projects": {
+    "title": "المشاريع",
+    "add": "أضيفي مشروعًا",
+    "addBtn": "أضيفي",
+    "namePlaceholder": "اسم المشروع...",
+    "finalGoalPlaceholder": "الهدف النهائي (اختياري)",
+    "deadline": "الموعد النهائي",
+    "empty": "لا مشاريع بعد. ماذا تبنين؟",
+    "allProjects": "كل المشاريع",
+    "archive": "أرشفة",
+    "progress": "التقدم",
+    "statusLabel": "الحالة",
+    "phases": "المراحل",
+    "noPhases": "لا مراحل بعد",
+    "addPhase": "مرحلة جديدة...",
+    "notes": "الملاحظات",
+    "noNotes": "لا ملاحظات بعد",
+    "addNote": "اكتبي ملاحظة...",
+    "decisions": "سجل القرارات",
+    "noDecisions": "لا قرارات مسجلة",
+    "addDecision": "سجلي قرارًا...",
+    "risks": "المخاطر",
+    "noRisks": "لا مخاطر متتبعة",
+    "addRisk": "أضيفي خطرًا...",
+    "risk": {
+      "low": "منخفض",
+      "medium": "متوسط",
+      "high": "عالٍ"
+    },
+    "status": {
+      "active": "نشط",
+      "on_hold": "متوقف",
+      "completed": "مكتمل",
+      "archived": "مؤرشف"
+    }
   }
 }
