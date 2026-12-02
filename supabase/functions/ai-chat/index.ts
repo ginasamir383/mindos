@@ -21,9 +21,6 @@ function json(body: unknown, status = 200) {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-    const groqKey = Deno.env.get("GROQ_API_KEY");
-    if (!groqKey) return json({ error: "ai_not_configured" }, 500);
-
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -32,6 +29,9 @@ serve(async (req) => {
 
     const { data: { user }, error: userErr } = await supabase.auth.getUser();
     if (userErr || !user) return json({ error: "unauthorized" }, 401);
+
+    const groqKey = Deno.env.get("GROQ_API_KEY");
+    if (!groqKey) return json({ error: "ai_not_configured" }, 500);
 
     const body = await req.json();
     const message = (body?.message ?? "").toString().trim();
