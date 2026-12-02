@@ -59,7 +59,7 @@
     "assistant": "المساعد",
     "tasks": "المهام",
     "goals": "الأهداف",
-    "projects": "المشروعات",
+    "projects": "المشاريع",
     "calendar": "التقويم",
     "memory": "الذاكرة",
     "analytics": "التحليلات",
@@ -88,5 +88,78 @@
     "kind_tasks": "المهام",
     "kind_conversation": "المحادثات",
     "kind_knowledge": "المعرفة"
+  },
+  "tasks": {
+    "title": "المهام",
+    "add": "أضيفي مهمة",
+    "addPlaceholder": "مهمة جديدة...",
+    "dueDate": "تاريخ الاستحقاق",
+    "priorityLabel": "الأولوية",
+    "recurrenceLabel": "التكرار",
+    "domainPlaceholder": "المجال",
+    "linkGoal": "اربطي بهدف",
+    "noGoal": "بدون هدف",
+    "linkProject": "اربطي بمشروع",
+    "noProject": "بدون مشروع",
+    "subtaskOf": "مهمة فرعية من",
+    "noParent": "ليست فرعية",
+    "addSubtask": "مهمة فرعية",
+    "empty": "لا مهام بعد. أضيفي واحدة فوق، أو اطلبي من MINDOS في المحادثة.",
+    "emptyColumn": "لا شيء هنا",
+    "showDone": "أظهري المكتملة",
+    "viewList": "قائمة",
+    "viewKanban": "لوحة",
+    "overdue": "متأخرة",
+    "markDone": "تم",
+    "changeStatus": "غيّري الحالة",
+    "priority": {
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "high": "عالية",
+      "urgent": "عاجلة"
+    },
+    "status": {
+      "todo": "للتنفيذ",
+      "in_progress": "قيد التنفيذ",
+      "done": "منجزة",
+      "deferred": "مؤجلة",
+      "cancelled": "ملغاة"
+    },
+    "recurrence": {
+      "none": "لا تتكرر",
+      "daily": "يوميًا",
+      "weekly": "أسبوعيًا",
+      "monthly": "شهريًا"
+    }
+  },
+  "goals": {
+    "title": "الأهداف",
+    "add": "أضيفي هدفًا",
+    "addPlaceholder": "هدف جديد...",
+    "typeLabel": "النوع",
+    "targetDate": "التاريخ المستهدف",
+    "target": "الهدف",
+    "empty": "لا أهداف بعد. ماذا تريدين أن تحققي؟",
+    "progress": "التقدم",
+    "milestones": "المعالم",
+    "addMilestone": "معلم جديد...",
+    "addMilestoneBtn": "أضيفي",
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "type": {
+      "educational": "تعليمي",
+      "career": "مهني",
+      "financial": "مالي",
+      "personal": "شخصي",
+      "health": "صحي",
+      "social": "اجتماعي",
+      "creative": "إبداعي"
+    },
+    "status": {
+      "active": "نشط",
+      "paused": "متوقف",
+      "achieved": "مُحقق",
+      "dropped": "متروك"
+    }
   }
 }

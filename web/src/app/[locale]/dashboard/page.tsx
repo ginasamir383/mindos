@@ -74,6 +74,8 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold brand-gradient">MINDOS</h1>
         <nav className="flex gap-4 text-sm text-dim items-center">
           <Link href={`/${locale}/dashboard/`} className="hover:underline">{nav("dashboard")}</Link>
+          <Link href={`/${locale}/tasks/`} className="hover:underline">{nav("tasks")}</Link>
+          <Link href={`/${locale}/goals/`} className="hover:underline">{nav("goals")}</Link>
           <Link href={`/${locale}/chat/`} className="hover:underline">{nav("assistant")}</Link>
           <Link href={`/${locale}/memory/`} className="hover:underline">{nav("memory")}</Link>
           <button onClick={logout} className="hover:underline">{c("logout")}</button>

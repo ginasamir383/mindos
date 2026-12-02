@@ -17,8 +17,9 @@ const CORS = {
 };
 const MODEL = "openai/gpt-oss-120b";
 const MEMORY_KINDS = ["profile", "goals", "projects", "tasks", "conversation", "knowledge"];
-// Free-tier daily AI message cap. Paid tiers arrive in Phase 8 (subscriptions).
-const FREE_DAILY_MESSAGES = 30;
+// Owner decision 2026-12-02: launch open and unlimited; usage is counted
+// (usage_counters) for the admin dashboard and future pricing, but NO daily
+// cap is enforced. Subscriptions/limits return when the owner asks.
 const PRIORITIES = ["low", "medium", "high", "urgent"];
 const GOAL_TYPES = ["educational", "career", "financial", "personal", "health", "social", "creative"];
 
@@ -294,23 +295,9 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
 
   // --- Rate limit: free tier daily AI message cap (usage_counters) ---
   const period = new Date().toISOString().slice(0, 10); // UTC day
-  // Owner/admin accounts are never rate-limited (usage is still counted).
-  const { data: adminRow } = await supabase.from("admin_users")
-    .select("user_id").eq("user_id", user.id).maybeSingle();
-  const isAdmin = !!adminRow;
-
   const { data: counter } = await supabase.from("usage_counters")
     .select("ai_messages").eq("user_id", user.id).eq("period", period).maybeSingle();
   const used = counter?.ai_messages ?? 0;
-  if (!isAdmin && used >= FREE_DAILY_MESSAGES) {
-    return { error: json({
-      error: "daily_limit_reached",
-      limit: FREE_DAILY_MESSAGES,
-      message: locale === "ar"
-        ? "وصلتِ لحد الرسائل اليومي للخطة المجانية. جرّبي بكرة."
-        : "You've hit the free plan's daily message limit. Try again tomorrow.",
-    }, 429) };
-  }
 
   if (!convId) {
     const { data: conv, error } = await supabase

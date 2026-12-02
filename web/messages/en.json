@@ -88,5 +88,78 @@
     "kind_tasks": "Tasks",
     "kind_conversation": "Conversation",
     "kind_knowledge": "Knowledge"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "add": "Add task",
+    "addPlaceholder": "New task...",
+    "dueDate": "Due date",
+    "priorityLabel": "Priority",
+    "recurrenceLabel": "Repeats",
+    "domainPlaceholder": "Domain",
+    "linkGoal": "Link goal",
+    "noGoal": "No goal",
+    "linkProject": "Link project",
+    "noProject": "No project",
+    "subtaskOf": "Sub-task of",
+    "noParent": "Not a sub-task",
+    "addSubtask": "sub-task",
+    "empty": "No tasks yet. Add one above, or ask MINDOS in chat.",
+    "emptyColumn": "Nothing here",
+    "showDone": "Show completed",
+    "viewList": "List",
+    "viewKanban": "Board",
+    "overdue": "overdue",
+    "markDone": "Mark done",
+    "changeStatus": "Change status",
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "status": {
+      "todo": "To do",
+      "in_progress": "In progress",
+      "done": "Done",
+      "deferred": "Deferred",
+      "cancelled": "Cancelled"
+    },
+    "recurrence": {
+      "none": "Does not repeat",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    }
+  },
+  "goals": {
+    "title": "Goals",
+    "add": "Add goal",
+    "addPlaceholder": "New goal...",
+    "typeLabel": "Type",
+    "targetDate": "Target date",
+    "target": "Target",
+    "empty": "No goals yet. What do you want to achieve?",
+    "progress": "Progress",
+    "milestones": "Milestones",
+    "addMilestone": "New milestone...",
+    "addMilestoneBtn": "Add",
+    "pause": "Pause",
+    "resume": "Resume",
+    "type": {
+      "educational": "Educational",
+      "career": "Career",
+      "financial": "Financial",
+      "personal": "Personal",
+      "health": "Health",
+      "social": "Social",
+      "creative": "Creative"
+    },
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "achieved": "Achieved",
+      "dropped": "Dropped"
+    }
   }
 }
