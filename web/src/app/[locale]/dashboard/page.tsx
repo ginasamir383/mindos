@@ -74,6 +74,7 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold brand-gradient">MINDOS</h1>
         <nav className="flex gap-4 text-sm text-dim items-center">
           <Link href={`/${locale}/dashboard/`} className="hover:underline">{nav("dashboard")}</Link>
+          <Link href={`/${locale}/chat/`} className="hover:underline">{nav("assistant")}</Link>
           <button onClick={logout} className="hover:underline">{c("logout")}</button>
         </nav>
       </header>
@@ -135,10 +136,10 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="card">
+        <Link href={`/${locale}/chat/`} className="card block hover:border-violet-400 transition-colors">
           <h3 className="font-semibold mb-3">{t("suggestions")}</h3>
           <p className="text-dim text-sm">{t("askPlaceholder")}</p>
-        </section>
+        </Link>
       </div>
     </main>
   );

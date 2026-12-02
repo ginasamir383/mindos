@@ -1,5 +1,8 @@
 {
-  "brand": { "name": "MINDOS", "tagline": "Your Life. Your Mind. Your AI." },
+  "brand": {
+    "name": "MINDOS",
+    "tagline": "Your Life. Your Mind. Your AI."
+  },
   "common": {
     "loading": "جاري التحميل...",
     "save": "حفظ",
@@ -61,5 +64,14 @@
     "memory": "الذاكرة",
     "analytics": "التحليلات",
     "settings": "الإعدادات"
+  },
+  "chat": {
+    "newChat": "محادثة جديدة",
+    "untitled": "محادثة بدون عنوان",
+    "empty": "اسأل MINDOS أي شيء - مهامك، خططك، أو فكّر بصوت عالٍ.",
+    "placeholder": "اكتب رسالتك إلى MINDOS...",
+    "send": "إرسال",
+    "thinking": "MINDOS يفكر...",
+    "sendError": "تعذّر الوصول إلى MINDOS. حاول مرة أخرى."
   }
 }

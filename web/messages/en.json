@@ -1,5 +1,8 @@
 {
-  "brand": { "name": "MINDOS", "tagline": "Your Life. Your Mind. Your AI." },
+  "brand": {
+    "name": "MINDOS",
+    "tagline": "Your Life. Your Mind. Your AI."
+  },
   "common": {
     "loading": "Loading...",
     "save": "Save",
@@ -61,5 +64,14 @@
     "memory": "Memory",
     "analytics": "Analytics",
     "settings": "Settings"
+  },
+  "chat": {
+    "newChat": "New chat",
+    "untitled": "Untitled chat",
+    "empty": "Ask MINDOS anything - your tasks, plans, or just think out loud.",
+    "placeholder": "Message MINDOS...",
+    "send": "Send",
+    "thinking": "MINDOS is thinking...",
+    "sendError": "Could not reach MINDOS. Try again."
   }
 }
