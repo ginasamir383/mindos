@@ -89,3 +89,27 @@ Environment: live Supabase Edge Function `ai-chat` (model `openai/gpt-oss-120b`;
 
 ### Not tested yet
 - Rate limiting on the function, token limits/usage caps enforcement, voice input, other action types (edit/delete/complete task, goals, events) — later phases.
+
+## Run 3 — Phase 4: Memory engine (2026-12-02 ~21:00 EET)
+Scope: memory extraction (server-side, Groq), memory injection into chat context, supersede/update, memory page UI (list/edit/delete/toggle), memory_enabled setting, RTL.
+
+| # | Test | Result |
+|---|------|--------|
+| 1 | Chat message with 3 durable facts → 3 memory rows (profile/occupation, profile/workplace, goals/open-own-pharmacy-2026), status=active, source_message_id set | PASS |
+| 2 | New conversation "What do you know about me?" → reply contains all 3 memories + open tasks | PASS |
+| 3 | Update fact ("moved from El-Ezaby to Seif") → old workplace superseded, new row active | PASS |
+| 4 | Ephemeral message ("lol that is funny") → 0 memories extracted | PASS |
+| 5 | Task action still works + ai_actions row (tool_name=create_task, status=executed) | PASS |
+| 6 | Memory page renders grouped by kind, dark mode | PASS |
+| 7 | Edit memory via UI → DB row updated (updated_at fresh) | PASS |
+| 8 | Delete memory via ✕ → row deleted (2 deletes verified) | PASS |
+| 9 | Toggle memory off → user_settings.memory_enabled=false persisted | PASS |
+| 10 | Chat with memory off → no memory injection in reply, no extraction (mango juice not stored), memories rows untouched | PASS |
+| 11 | Toggle back on → memory_enabled=true, recall works again (goal + sister recalled in new conversation) | PASS |
+| 12 | Post-fix extraction (user message only) still extracts new fact (sister-dina) | PASS |
+| 13 | /ar/memory renders RTL with Arabic strings | PASS |
+
+**Bugs found & fixed during the run:** 1 — extraction previously read the assistant reply too, creating duplicate/noise memory rows (profession vs occupation). Fixed: extraction now reads only the user's message; verified by test 12.
+**Notes:** (a) coordinate-click QA deleted occupation instead of profession on one attempt — UI ordering after refetch; both deletes confirmed working via refs. (b) memory keys are model-generated, so near-duplicate facts with different keys (occupation/profession) can coexist until user deletes one; acceptable for Phase 4, dedupe-by-meaning is a later improvement.
+
+Totals: 13 PASS / 0 FAIL. Untested: nothing in Phase 4 scope. External dependency: Groq (openai/gpt-oss-120b).

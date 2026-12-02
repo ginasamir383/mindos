@@ -73,5 +73,20 @@
     "send": "Send",
     "thinking": "MINDOS is thinking...",
     "sendError": "Could not reach MINDOS. Try again."
+  },
+  "memory": {
+    "title": "Memory",
+    "subtitle": "What MINDOS remembers about you. Edit or delete anything.",
+    "on": "Memory on",
+    "off": "Memory off",
+    "memoryOn": "Memory enabled. New facts will be remembered.",
+    "memoryOff": "Memory disabled. MINDOS stops remembering and forgets context in new chats (saved memories are kept).",
+    "empty": "No memories yet. Talk to MINDOS and it will remember what matters.",
+    "kind_profile": "Profile",
+    "kind_goals": "Goals",
+    "kind_projects": "Projects",
+    "kind_tasks": "Tasks",
+    "kind_conversation": "Conversation",
+    "kind_knowledge": "Knowledge"
   }
 }
