@@ -16,6 +16,12 @@ type Event = {
 };
 type TaskDue = { id: string; title: string; due_at: string; status: string; priority: string };
 
+function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function sameDay(a: Date, b: Date, tz: string) {
   const f = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: tz });
   return f(a) === f(b);
@@ -120,8 +126,8 @@ export default function CalendarPage() {
     setEditId(ev.id);
     setEditDraft({
       title: ev.title,
-      start_at: ev.start_at.slice(0, 16),
-      end_at: ev.end_at ? ev.end_at.slice(0, 16) : "",
+      start_at: toLocalInput(ev.start_at),
+      end_at: ev.end_at ? toLocalInput(ev.end_at) : "",
       description: ev.description ?? "",
     });
   }
@@ -201,6 +207,18 @@ export default function CalendarPage() {
 
   const shownDays = view === "day" ? [cursor] : view === "week" ? weekDays : [];
 
+  const listEvents = useMemo(() => {
+    if (view === "day") {
+      return events.filter((ev) => sameDay(new Date(ev.start_at), cursor, tz));
+    }
+    if (view === "week") {
+      const from = weekDays[0];
+      const to = new Date(weekDays[6]); to.setDate(to.getDate() + 1);
+      return events.filter((ev) => { const d = new Date(ev.start_at); return d >= from && d < to; });
+    }
+    return events.filter((ev) => { const d = new Date(ev.start_at); return d.getMonth() === cursor.getMonth() && d.getFullYear() === cursor.getFullYear(); });
+  }, [events, view, cursor, weekDays]);
+
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-6xl mx-auto">
       <header className="flex items-center justify-between mb-6">
@@ -260,7 +278,7 @@ export default function CalendarPage() {
                   <div key={x.id} className={`text-xs rounded px-1.5 py-0.5 truncate bg-sky-600/30 ${x.status === "done" ? "line-through text-dim" : ""}`}>☑ {x.title}</div>
                 ))}
                 {(eventsOn(day).length > 3 || tasksOn(day).length > 2) && (
-                  <div className="text-[10px] text-dim px-1">+{eventsOn(day).length - 3 + Math.max(0, tasksOn(day).length - 2)}</div>
+                  <div className="text-[10px] text-dim px-1">+{Math.max(0, eventsOn(day).length - 3) + Math.max(0, tasksOn(day).length - 2)}</div>
                 )}
               </div>
             );
@@ -296,8 +314,8 @@ export default function CalendarPage() {
 
       <h2 className="text-sm font-semibold text-dim mt-6 mb-2">{t("allEvents")}</h2>
       <div className="flex flex-col gap-2">
-        {events.length === 0 && <p className="text-dim text-sm">{t("empty")}</p>}
-        {events.map((ev) => (
+        {listEvents.length === 0 && <p className="text-dim text-sm">{t("empty")}</p>}
+        {listEvents.map((ev) => (
           editId === ev.id ? editBlock(ev) : (
             <div key={ev.id} className={`card !p-3 flex flex-wrap items-center gap-2 ${conflicts.has(ev.id) ? "border-red-400" : ""}`}>
               <span className="flex-1">{ev.title}</span>
