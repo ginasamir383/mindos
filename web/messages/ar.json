@@ -67,7 +67,10 @@
     "briefing": "ملخص اليوم",
     "briefingEmpty": "أول ملخص لك سيصل صباح الغد.",
     "briefingFor": "لتاريخ {date}",
-    "unreadCount": "{n} تنبيه جديد"
+    "unreadCount": "{n} تنبيه جديد",
+    "openNow": "مهام مفتوحة",
+    "eventsToday": "مواعيد اليوم",
+    "suggestionsCount": "اقتراحات"
   },
   "nav": {
     "dashboard": "لوحة التحكم",
@@ -287,5 +290,13 @@
       "suggestion": "اقتراح",
       "system": "MINDOS"
     }
+  },
+  "theme": {
+    "title": "الألوان والمظهر",
+    "subtitle": "اختاري طقم الألوان، والتطبيق كله هيمشي عليه.",
+    "palette": "طقم الألوان",
+    "mode": "المظهر",
+    "dark": "داكن",
+    "light": "فاتح"
   }
 }

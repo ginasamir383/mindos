@@ -317,3 +317,23 @@ Built: /analytics (completion rate, week-over-week, done-of-due, by-priority, by
 CLEANUP: one stale duplicate briefing notification (from the deleted-and-regenerated briefing row) removed; test reminders are now sent/cancelled fixtures.
 UNTESTED: visual render of the new pages and the dashboard briefing card in a real browser (github.io still refuses to load in the cloud browser on every config tried; curl 200), and push delivery to devices (no device tokens registered; notifications are in-app rows only).
 Result: 11 PASS, 0 FAIL.
+
+## Run 16 - Design pass 1: theme engine + palette switcher (Dec 3, ~10:07-10:12 EET)
+Triggered by her voice note asking for a professional look and user-selectable colors (like the Wird site).
+
+Built:
+- Theme engine (src/lib/theme.ts): 6 palettes (midnight violet, emerald, sapphire, rose gold, warm sand, graphite), each with a dark and a light token set. Every page reads the same CSS variables, so a palette change repaints the whole app.
+- ThemeProvider applies tokens to <html> and remembers the choice; ThemeDots (top bar, one dot per palette + light/dark toggle) and ThemePicker (profile page, named swatches with dark/light) as the user-facing switcher.
+- New app header: sticky, blurred, brand mark, pill nav with active state and icons, theme dots, sign out.
+- Dashboard: hero band with four live stats, icon chips on card titles, palette-aware gradients; card depth/shadow polish; responsive rules (nav collapses to icons under 640px).
+
+Verified (real rendering, not assertions):
+1. PASS new local visual-QA route: the built app is served locally and screenshotted with headless Chrome, with the test account's session seeded as a cookie (the @supabase/ssr format). This replaces the blocked github.io browser route for design review.
+2. PASS theme switching renders correctly: dashboard AR emerald dark, dashboard AR warm-sand light, analytics EN sapphire dark, notifications AR midnight, profile AR rose, login AR graphite - each repaints every element with no leftover colors (checked in the screenshots).
+3. PASS Arabic RTL holds in every palette; English LTR checked on analytics.
+4. PASS dashboard shows real data in the new layout (13% completion, briefing text, real task list, real goals).
+5. PASS mobile width 414px: nav collapses to icons, hero and cards stack cleanly.
+6. PASS build clean, deployed gh-pages c01ea48f; /ar/dashboard, /en/dashboard, /ar/profile, /ar/analytics, /ar/notifications all 200.
+Screenshots: /downloads/mindos-design/*.png
+NOT YET DONE (next slices): palette is device-local only (not yet stored on the profile), tasks/goals/calendar/projects/chat/memory still use their old headers, mobile nav is icon-only and needs a proper mobile menu.
+Result: 6 PASS, 0 FAIL.

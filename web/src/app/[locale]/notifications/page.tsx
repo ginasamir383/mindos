@@ -66,10 +66,7 @@ export default function NotificationsPage() {
 
   return (
     <main className="min-h-screen p-6 max-w-4xl mx-auto">
-      <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
-        <h1 className="text-2xl font-bold brand-gradient">MINDOS</h1>
-        <Nav current="notifications" />
-      </header>
+      <Nav current="notifications" />
 
       <div className="flex items-center justify-between mb-6 gap-4">
         <div>

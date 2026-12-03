@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { ThemePicker } from "@/components/ThemeSwitcher";
 
 export default function ProfilePage() {
   const c = useTranslations("common");
@@ -52,10 +53,6 @@ export default function ProfilePage() {
     await supabase.from("profiles").update({ display_name: name, timezone, language }).eq("id", uid);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-  }
-
-  function toggleTheme() {
-    document.documentElement.classList.toggle("light");
   }
 
   async function saveSettings() {
@@ -118,7 +115,6 @@ export default function ProfilePage() {
 
         <div className="flex gap-3 mt-2">
           <button className="btn-primary" onClick={save}>{saved ? "✓" : c("save")}</button>
-          <button className="btn-ghost" onClick={toggleTheme}>🌓</button>
           <Link className="btn-ghost" href={locale === "ar" ? "/en/profile/" : "/ar/profile/"}>{c("language")}</Link>
         </div>
       </div>
@@ -129,6 +125,10 @@ export default function ProfilePage() {
         <Toggle on={actionsOn} set={setActionsOn} label={p("actionsEnabled")} hint={p("actionsHint")} />
         <Toggle on={speakOn} set={setSpeakOn} label={p("voiceSpeak")} hint={p("voiceSpeakHint")} />
         <button className="btn-primary mt-3 self-start" onClick={saveSettings}>{settingsSaved ? "✓" : c("save")}</button>
+      </div>
+
+      <div className="mt-6">
+        <ThemePicker />
       </div>
     </main>
   );

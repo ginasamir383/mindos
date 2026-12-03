@@ -123,10 +123,7 @@ export default function AnalyticsPage() {
 
   return (
     <main className="min-h-screen p-6 max-w-6xl mx-auto">
-      <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
-        <h1 className="text-2xl font-bold brand-gradient">MINDOS</h1>
-        <Nav current="analytics" />
-      </header>
+      <Nav current="analytics" />
 
       <h2 className="text-3xl font-semibold mb-1">{t("title")}</h2>
       <p className="text-dim mb-8">{t("subtitle")}</p>

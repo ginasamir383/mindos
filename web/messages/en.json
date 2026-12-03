@@ -67,7 +67,10 @@
     "briefing": "Today's briefing",
     "briefingEmpty": "Your first briefing arrives tomorrow morning.",
     "briefingFor": "For {date}",
-    "unreadCount": "{n} new notifications"
+    "unreadCount": "{n} new notifications",
+    "openNow": "Open tasks",
+    "eventsToday": "Events today",
+    "suggestionsCount": "Suggestions"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -287,5 +290,13 @@
       "suggestion": "Suggestion",
       "system": "MINDOS"
     }
+  },
+  "theme": {
+    "title": "Colors and theme",
+    "subtitle": "Pick a palette. The whole app follows it, everywhere.",
+    "palette": "Palette",
+    "mode": "Appearance",
+    "dark": "Dark",
+    "light": "Light"
   }
 }

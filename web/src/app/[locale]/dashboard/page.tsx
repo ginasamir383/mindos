@@ -113,17 +113,34 @@ export default function DashboardPage() {
 
   return (
     <main className="min-h-screen p-6 max-w-6xl mx-auto">
-      <header className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold brand-gradient">MINDOS</h1>
-        <Nav current="dashboard" />
-      </header>
+      <Nav current="dashboard" />
 
-      <h2 className="text-3xl font-semibold mb-1">{greeting}{name ? `، ${name}` : ""}</h2>
-      <p className="text-dim mb-8">{t("todaySummary")}</p>
+      <section className="page-hero">
+        <h2 className="text-3xl font-semibold mb-1">{greeting}{name ? `، ${name}` : ""}</h2>
+        <p className="text-dim mb-4">{t("todaySummary")}</p>
+        <div className="flex flex-wrap gap-6">
+          <div className="stat">
+            <span className="stat-value brand-gradient">{tasks.length}</span>
+            <span className="stat-label">{t("openNow")}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value brand-gradient">{donePct}%</span>
+            <span className="stat-label">{t("completion")}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value brand-gradient">{events.length}</span>
+            <span className="stat-label">{t("eventsToday")}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value brand-gradient">{suggestions.length}</span>
+            <span className="stat-label">{t("suggestionsCount")}</span>
+          </div>
+        </div>
+      </section>
 
       <section className="card mb-4">
         <div className="flex items-center justify-between gap-3 mb-2">
-          <h3 className="font-semibold">{t("briefing")}</h3>
+          <h3 className="card-title !mb-0"><span className="chip">☀</span>{t("briefing")}</h3>
           {unread > 0 && (
             <Link href={`/${locale}/notifications/`} className="text-xs hover:underline" style={{ color: "var(--primary)" }}>
               {t("unreadCount", { n: unread })}
@@ -147,7 +164,7 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <section className="card">
-          <h3 className="font-semibold mb-3">{t("tasks")}</h3>
+          <h3 className="card-title"><span className="chip">✓</span>{t("tasks")}</h3>
           {tasks.length === 0 ? <p className="text-dim text-sm">{t("emptyTasks")}</p> : (
             <ul className="flex flex-col gap-2 text-sm">
               {tasks.map((x) => <li key={x.id} className="flex justify-between"><span>{x.title}</span></li>)}
@@ -156,7 +173,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="card">
-          <h3 className="font-semibold mb-3">{t("upcoming")}</h3>
+          <h3 className="card-title"><span className="chip">▤</span>{t("upcoming")}</h3>
           {events.length === 0 ? <p className="text-dim text-sm">{t("emptyEvents")}</p> : (
             <ul className="flex flex-col gap-2 text-sm">
               {events.map((x) => (
@@ -170,12 +187,12 @@ export default function DashboardPage() {
         </section>
 
         <section className="card">
-          <h3 className="font-semibold mb-3">{t("completion")}</h3>
+          <h3 className="card-title"><span className="chip">◔</span>{t("completion")}</h3>
           <div className="text-4xl font-bold brand-gradient">{donePct}%</div>
         </section>
 
         <section className="card">
-          <h3 className="font-semibold mb-3">{t("goals")}</h3>
+          <h3 className="card-title"><span className="chip">◎</span>{t("goals")}</h3>
           {goals.length === 0 ? <p className="text-dim text-sm">{t("emptyGoals")}</p> : (
             <ul className="flex flex-col gap-3 text-sm">
               {goals.map((g) => (
@@ -191,7 +208,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="card">
-          <h3 className="font-semibold mb-3">{t("projects")}</h3>
+          <h3 className="card-title"><span className="chip">◈</span>{t("projects")}</h3>
           {projects.length === 0 ? <p className="text-dim text-sm">{t("emptyProjects")}</p> : (
             <ul className="flex flex-col gap-2 text-sm">
               {projects.map((p) => <li key={p.id} className="flex justify-between"><span>{p.name}</span><span className="text-dim">{p.progress_pct}%</span></li>)}
@@ -200,7 +217,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="card">
-          <h3 className="font-semibold mb-3">{t("suggestions")}</h3>
+          <h3 className="card-title"><span className="chip">✧</span>{t("suggestions")}</h3>
           {suggestions.length === 0 ? (
             <p className="text-dim text-sm">{st("empty")}</p>
           ) : (
