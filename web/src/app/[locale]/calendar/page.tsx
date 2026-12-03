@@ -204,8 +204,6 @@ export default function CalendarPage() {
     );
   }
 
-  if (!ready) return <main className="min-h-screen flex items-center justify-center text-dim">{c("loading")}</main>;
-
   const shownDays = view === "day" ? [cursor] : view === "week" ? weekDays : [];
 
   const listEvents = useMemo(() => {
@@ -219,6 +217,8 @@ export default function CalendarPage() {
     }
     return events.filter((ev) => { const d = new Date(ev.start_at); return d.getMonth() === cursor.getMonth() && d.getFullYear() === cursor.getFullYear(); });
   }, [events, view, cursor, weekDays]);
+
+  if (!ready) return <main className="min-h-screen flex items-center justify-center text-dim">{c("loading")}</main>;
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-6xl mx-auto">
