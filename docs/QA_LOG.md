@@ -354,3 +354,38 @@ Built:
 Screenshots: /downloads/mindos-design/ (tasks-ar-sapphire-light, goals-ar-emerald, race-fix-sapphire, dashboard-ar-mobile, and the earlier palette set).
 NOT YET DONE: interaction test harness (clicking is done by injecting a script into a copy of the built page - fine for QA, not a substitute for a real browser driver); the Android app is still Phase 7.
 Result: 6 PASS (1 real bug found and fixed), 0 open FAIL.
+
+## Run 18 - Phase 7 mobile app (Expo / React Native, Android-first)
+
+Built: `mobile/` (Expo SDK 58, expo-router, TypeScript strict) against the same
+live Supabase project. Screens: sign in / sign up, Home (greeting, Arabic date,
+open-task + completion counts, morning briefing, today's tasks, suggestions),
+Tasks (list / add / complete / undo), Assistant (chat through the `ai-chat`
+edge function with `stream:false`), Notifications (list / mark read), Profile
+(6-palette picker, light/dark segment, notification preferences, sign out).
+Theme is the same engine as the web app and persists to
+`profiles.theme_palette` / `profiles.theme_mode`, so phone and web match.
+
+Executed checks (all real, this run):
+
+| Check | Command | Result |
+| --- | --- | --- |
+| TypeScript strict typecheck | `npx tsc --noEmit` | 0 errors |
+| Android bundle | `npx expo export --platform android` | built, 1191 modules, 3.2 MB Hermes `.hbc` |
+| Web bundle (QA surface) | `npx expo export --platform web` | built, 13 chunks |
+| Session-gated screens render | headless Chrome 390x844, seeded session, live data | Home, Tasks, Chat, Notifications, Profile all rendered with real rows from the database |
+| Signed-out redirect | headless Chrome, no session, `/tasks` and `/` | redirected to the login screen |
+| Palette switch (tap) | click on `زمردي` swatch | page re-themed to emerald, persisted to `profiles` (verified: next load is emerald) |
+| Light/dark switch (tap) | click `الوضع النهاري` / `الوضع الليلي` | graphite dark -> light and back, persisted |
+| Theme propagates across screens | load `/tasks` after switching | tasks screen uses the new palette |
+
+Bugs found and fixed during the run: unreadable stat numbers on the dark hero
+(white on mint -> primary-colored numerals on the card surface), header text not
+right-aligned, tabs using placeholder glyphs (now Ionicons), no safe-area
+padding (content would sit under the status bar), and a render-time
+`router.replace` in the tabs layout.
+
+Not tested here (named for the final report): running the app on a physical
+Android device or emulator (no device in this environment - verification is the
+bundle build plus the web render of the same components), and push notification
+delivery to a device (no device tokens registered).
