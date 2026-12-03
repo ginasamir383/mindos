@@ -1,5 +1,5 @@
-:HL["/mindos/_next/static/chunks/2gweznmn-j1b0.css","style"]
+:HL["/mindos/_next/static/chunks/1dpef2vjwasf8.css","style"]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"calendar","h":64,"c":"$Q3"}]]
 1:[["children",{"s":{"n":"locale","t":"d","k":"en","s":[]},"h":32,"c":"$Q2"}]]
-0:{"b":"NeaP2twYpXqJ4mjsmI85m","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"SUUxxtWmjoC499JL03JcT","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
