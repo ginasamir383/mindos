@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "MINDOS",
+    "slug": "mindos",
+    "scheme": "mindos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.mindos.app",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": ["expo-router"],
+    "extra": {
+      "supabaseUrl": "https://aeqqbtmbsydifvqavewq.supabase.co",
+      "supabasePublishableKey": "sb_publishable_3RpE1zXUaUTXPzXZzdH10Q_c2hkx1hl"
+    }
+  }
+}
