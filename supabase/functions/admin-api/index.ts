@@ -183,23 +183,42 @@ async function setPlan(admin: SupabaseClient, body: Record<string, unknown>) {
 // backend actually knows how to call are allowed: a typo here would otherwise
 // break every chat for every user.
 const PROVIDERS = ["groq"];
-const MODELS = [
-  "openai/gpt-oss-120b",
-  "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant",
-  "meta-llama/llama-4-scout-17b-16e-instruct",
-  "qwen/qwen3-32b",
-];
+// Fallback only, used when the provider's model list cannot be fetched. The
+// live list is what the panel shows and what update_provider validates against,
+// because a model that does not exist on this account would break every chat.
+const FALLBACK_MODELS = ["openai/gpt-oss-120b"];
+const NON_CHAT = ["whisper", "tts", "guard", "embed", "moderation"];
+
+async function groqModels(): Promise<{ models: string[]; source: string }> {
+  const key = Deno.env.get("GROQ_API_KEY");
+  if (!key) return { models: FALLBACK_MODELS, source: "fallback_no_key" };
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) return { models: FALLBACK_MODELS, source: `fallback_${res.status}` };
+    const body = await res.json() as { data?: Array<{ id?: string }> };
+    const ids = (body.data ?? [])
+      .map((m) => String(m.id ?? ""))
+      .filter((id) => id && !NON_CHAT.some((bad) => id.toLowerCase().includes(bad)));
+    if (!ids.length) return { models: FALLBACK_MODELS, source: "fallback_empty" };
+    return { models: ids.sort(), source: "provider" };
+  } catch {
+    return { models: FALLBACK_MODELS, source: "fallback_error" };
+  }
+}
 
 async function provider(admin: SupabaseClient) {
   const { data, error } = await admin.from("app_config").select("key, value").in("key", ["ai_provider", "ai_model"]);
   if (error) return { error: error.message };
   const map = new Map((data ?? []).map((r) => [r.key as string, r.value]));
+  const live = await groqModels();
   return {
     provider: (map.get("ai_provider") as string) ?? "groq",
     model: (map.get("ai_model") as string) ?? "openai/gpt-oss-120b",
     providers: PROVIDERS,
-    models: MODELS,
+    models: live.models,
+    models_source: live.source,
     // Never the key itself: only whether the provider is configured at all.
     key_configured: Boolean(Deno.env.get("GROQ_API_KEY")),
   };
@@ -209,7 +228,8 @@ async function updateProvider(admin: SupabaseClient, body: Record<string, unknow
   const prov = String(body.provider ?? "").trim();
   const model = String(body.model ?? "").trim();
   if (!PROVIDERS.includes(prov)) return { error: "unknown_provider", allowed: PROVIDERS };
-  if (!MODELS.includes(model)) return { error: "unknown_model", allowed: MODELS };
+  const live = await groqModels();
+  if (!live.models.includes(model)) return { error: "unknown_model", allowed: live.models };
   const now = new Date().toISOString();
   let res = await admin.from("app_config").upsert([
     { key: "ai_provider", value: prov, updated_at: now },
