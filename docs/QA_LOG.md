@@ -498,3 +498,68 @@ Executed against the live function:
 
 Deployed `ai-chat` v2 with the dashboard editor ("Deploy updates"), and the
 config table was created in the SQL editor.
+
+## Run 22 - Phase 8 admin provider settings, Expo build pipeline, FCM schema
+
+Admin can now change which model the assistant answers with, from the panel, with
+no redeploy.
+
+What changed:
+- `admin-api` gained `provider` and `update_provider`. `provider` returns the
+  current provider/model, the models the provider actually offers on this
+  account, where that list came from, and whether the provider key is configured
+  (a boolean, never the key). `update_provider` validates against that live list
+  so the panel cannot select a model the account does not have.
+- `ai-chat` reads `app_config.ai_provider` / `ai_model` on every request and
+  reports the model it used as `model` in both the JSON and the SSE `done`
+  payload. Unset means the default (`openai/gpt-oss-120b`).
+- Admin page: new "AI provider" card (provider select, model select, key status,
+  save). Shipped to https://ginasamir383.github.io/mindos/ (gh-pages d1976022);
+  the deployed chunk contains the new card and the `update_provider` call.
+
+Executed tests (all against the live functions, real tokens):
+- T1 admin-api as a non-admin -> 403 `{error:"forbidden"}`.
+- T2 ai-chat with no override -> 200, `model:"openai/gpt-oss-120b"`, reply "Hello!".
+- T3/T4 after temporarily adding the test account to `admin_users`: `provider` -> 200
+  `{provider:"groq", model:"openai/gpt-oss-120b", key_configured:true}`.
+- T5 `update_provider` -> `llama-3.1-8b-instant` -> 200 ok.
+- T6 ai-chat then failed upstream with 404 "the model `llama-3.1-8b-instant` does
+  not exist or you do not have access" - proof the request really used the
+  configured model, and proof that a hardcoded allowlist was the wrong design.
+- Model sweep: `llama-3.3-70b-versatile`, `llama-3.1-8b-instant`,
+  `meta-llama/llama-4-scout-17b-16e-instruct`, `qwen/qwen3-32b` all 404 on this
+  account; `openai/gpt-oss-120b` answered "ready". So the list now comes from the
+  provider (GET /openai/v1/models), with speech families (orpheus, whisper, tts)
+  filtered out.
+- T11 live list: `allam-2-7b`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`,
+  `qwen/qwen3.8-27b`, source `provider`.
+- T12/T13 switched to `openai/gpt-oss-20b` -> ai-chat answered "ready" with
+  `model:"openai/gpt-oss-20b"`.
+- T14 switched to `qwen/qwen3.8-27b` -> answered "ready" with
+  `model:"qwen/qwen3.8-27b"`.
+- T15 restored `openai/gpt-oss-120b`.
+- T16 cleanup: test account removed from `admin_users`; `admin_users` holds
+  exactly one row, the owner's account `bfdecce0-6fa7-4524-963e-6f5b895cb6c6`
+  (role admin). admin-api for the test account -> 403 again.
+- T17 no token -> 401 `{error:"unauthorized"}`.
+- T18 ai-chat after restore -> 200, `model:"openai/gpt-oss-120b"`, reply "ready".
+
+Known limits of this run: `update_provider` returns validation errors with HTTP
+200 and an `error` field (existing convention in this function); the admin card
+itself was verified through the API and the shipped bundle, not yet rendered
+visually with an admin session.
+
+Android build pipeline: Expo project `mindos` (org `mindos-hagar`) is connected to
+ginasamir383/mindos with base directory `/mobile`; Android upload keystore
+generated locally (alias `mindos-upload`, SHA-256 BB:FE:80:8C...12:62) and stored
+on Expo for application id `com.mindos.app`; first build
+`c5e7825b-b635-4d07-a00a-6d244a596944` started from the dashboard (profile
+preview, git ref main). Firebase project `mindos-d3ce7` created, Android app
+`com.mindos.app` registered, `mobile/google-services.json` committed (client
+config, not a secret) and wired through `android.googleServicesFile`.
+
+Push: `db/patch_push_fcm.sql` applied - `app_secrets` (service-role only, RLS on,
+anon/authenticated revoked) and `push_tokens` (owner-only RLS). The FCM service
+account key still has to be supplied; Google only delivers it as a download and
+the cloud browser cannot hand a downloaded file back, so the direct FCM v1 sender
+in `notifications-dispatch` is not wired yet. Push is not claimed as working.
