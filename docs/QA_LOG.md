@@ -600,3 +600,47 @@ mocked and nothing is asserted from a tool summary: every claim is read back.
 Not yet covered in Phase 9 (next): the visual pass on the admin panel with an
 admin session, visual checks of every page in both locales and both themes,
 mobile app screens, and the final numbers report.
+
+## QA Run 24 - 2026-12-03 evening (Phase 9 close-out, part 1)
+
+Page sweep, signed in as the test account, en and ar, light and dark:
+- dashboard, tasks, chat, goals, memory, notifications, profile, projects,
+  analytics: render with real data, no error text, no NaN/undefined leaks,
+  dir="rtl" and Arabic labels correct on the ar side.
+- calendar: FAILED at first with React error #310 ("rendered more hooks than
+  during the previous render"). Cause: a useMemo sat below the
+  `if (!ready) return <loading>` early return, so the hook count changed when
+  data arrived. Fixed by moving the early return below the hook. Deployed
+  (gh-pages 17c1cb2a) and re-verified in both locales: h1 Calendar / التقويم,
+  month grid renders, no console errors on the last four loads.
+- admin: test account correctly gets "This page is for admins only" after the
+  temporary grant was removed; admin_users holds exactly one row
+  (bfdecce0-6fa7-4524-963e-6f5b895cb6c6).
+- dark theme (graphite): background rgb(11,15,20), data-mode=dark, cards and
+  nav legible on dashboard, tasks, calendar, chat, analytics, memory.
+- mobile width 390x844 (mobile UA): dashboard, tasks, calendar, chat, goals,
+  memory, analytics, notifications, profile, projects, ar dashboard - all
+  scrollWidth == 390, no horizontal overflow, nav collapses to the menu button.
+
+Push (FCM HTTP v1), real external call:
+- Service account key obtained in the cloud browser from the Google Cloud
+  console key-creation XHR (privateKeyData), moved to Supabase through a URL
+  fragment on a dashboard page, inserted into public.app_secrets as
+  'fcm_service_account' via the Management API. Nothing printed.
+- notifications-dispatch now mints a Google OAuth token (RS256 JWT via Web
+  Crypto), sends to every push_tokens row, and deletes tokens Google reports
+  UNREGISTERED. Mobile app registers its FCM token after sign-in
+  (expo-notifications + expo-device -> push_tokens upsert).
+- Live invocation through pg_net returned:
+  {"push":{"configured":true,"minted":true,"sent":0,"failed":0,
+  "selftest":{"status":400,"accepted_auth":true,
+  "detail":"The registration token is not a valid FCM registration token"}}}
+  A 400 INVALID_ARGUMENT for a deliberately fake token means Google accepted
+  the credentials. Delivery to a real handset is still untested (no device has
+  registered a token yet).
+
+Suites re-run after all changes: rest_suite 36/36 pass, ai_suite 13/13 pass.
+
+Still open: the Android internal distribution APK from main (build
+e82b9079-4b58-4bdc-bd18-8710d736a884, queued on Expo's free tier), and the
+assembled final QA report.
