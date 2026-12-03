@@ -187,7 +187,8 @@ const PROVIDERS = ["groq"];
 // live list is what the panel shows and what update_provider validates against,
 // because a model that does not exist on this account would break every chat.
 const FALLBACK_MODELS = ["openai/gpt-oss-120b"];
-const NON_CHAT = ["whisper", "tts", "guard", "embed", "moderation"];
+// Families that are not chat models: speech, embeddings, safety guards.
+const NON_CHAT = ["whisper", "tts", "orpheus", "guard", "embed", "moderation"];
 
 async function groqModels(): Promise<{ models: string[]; source: string }> {
   const key = Deno.env.get("GROQ_API_KEY");
