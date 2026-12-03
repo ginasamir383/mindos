@@ -26,6 +26,71 @@ function json(body: unknown, status = 200) {
   });
 }
 
+// ---------- FCM HTTP v1 (push) ----------
+// The service-account JSON lives in app_secrets (service-role only). Nothing is
+// invented here: if the secret is missing or Google rejects it, we report that
+// and the in-app notification still exists.
+type ServiceAccount = { client_email: string; private_key: string; token_uri?: string; project_id: string };
+
+function b64url(bytes: Uint8Array) {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlStr(str: string) {
+  return b64url(new TextEncoder().encode(str));
+}
+
+async function mintAccessToken(sa: ServiceAccount): Promise<string> {
+  const tokenUri = sa.token_uri || "https://oauth2.googleapis.com/token";
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: "RS256", typ: "JWT" };
+  const claims = {
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: tokenUri,
+    iat: now,
+    exp: now + 3600,
+  };
+  const unsigned = `${b64urlStr(JSON.stringify(header))}.${b64urlStr(JSON.stringify(claims))}`;
+  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----/, "")
+    .replace(/-----END PRIVATE KEY-----/, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
+  );
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+  const jwt = `${unsigned}.${b64url(new Uint8Array(sig))}`;
+  const res = await fetch(tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `grant_type=${encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer")}&assertion=${encodeURIComponent(jwt)}`,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.access_token) {
+    throw new Error(`token_exchange_failed ${res.status} ${JSON.stringify(body).slice(0, 200)}`);
+  }
+  return body.access_token as string;
+}
+
+async function sendFcm(accessToken: string, projectId: string, token: string, title: string, body: string, data: Record<string, unknown>) {
+  const payload = {
+    message: {
+      token,
+      notification: { title: title.slice(0, 200), body: (body || "").slice(0, 500) },
+      data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v ?? "")])),
+      android: { priority: "high" },
+    },
+  };
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const text = await res.text();
+  return { ok: res.ok, status: res.status, text: text.slice(0, 300) };
+}
+
 type Prefs = { reminders?: boolean; overdue?: boolean; briefing?: boolean; suggestions?: boolean };
 
 serve(async (req) => {
@@ -140,6 +205,55 @@ serve(async (req) => {
     if (sentIds.length) await supabase.from("reminders").update({ status: "sent" }).in("id", sentIds);
     if (cancelIds.length) await supabase.from("reminders").update({ status: "cancelled" }).in("id", cancelIds);
 
+
+    // ---- push (FCM HTTP v1) ----
+    const selftest = req.headers.get("x-selftest");
+    const push: Record<string, unknown> = { configured: false, minted: false, sent: 0, failed: 0, removed: 0 };
+    const { data: secretRow } = await supabase.from("app_secrets").select("value").eq("key", "fcm_service_account").maybeSingle();
+    const sa = (secretRow?.value ?? null) as ServiceAccount | null;
+    if (sa?.private_key && sa?.client_email && sa?.project_id) {
+      push.configured = true;
+      try {
+        const accessToken = await mintAccessToken(sa);
+        push.minted = true;
+        if (selftest === "push") {
+          const probe = await sendFcm(accessToken, sa.project_id, "selftest-invalid-token", "selftest", "selftest", {});
+          push.selftest = { status: probe.status, accepted_auth: probe.status === 404 || probe.status === 400, detail: probe.text.slice(0, 160) };
+        }
+        if (inserted) {
+          const { data: newRows } = await supabase.from("notifications")
+            .select("id,user_id,title,body,data").order("created_at", { ascending: false }).limit(inserted);
+          const uids = [...new Set((newRows ?? []).map((n) => n.user_id as string))];
+          const { data: tokens } = uids.length
+            ? await supabase.from("push_tokens").select("id,user_id,token").in("user_id", uids)
+            : { data: [] as { id: string; user_id: string; token: string }[] };
+          const byUser = new Map<string, { id: string; token: string }[]>();
+          for (const t of tokens ?? []) {
+            const arr = byUser.get(t.user_id as string) ?? [];
+            arr.push({ id: t.id as string, token: t.token as string });
+            byUser.set(t.user_id as string, arr);
+          }
+          const dead: string[] = [];
+          for (const n of newRows ?? []) {
+            for (const t of byUser.get(n.user_id as string) ?? []) {
+              const r = await sendFcm(accessToken, sa.project_id, t.token, String(n.title ?? "MINDOS"), String(n.body ?? ""), (n.data ?? {}) as Record<string, unknown>);
+              if (r.ok) push.sent = (push.sent as number) + 1;
+              else {
+                push.failed = (push.failed as number) + 1;
+                if (/UNREGISTERED|INVALID_ARGUMENT|NOT_FOUND/.test(r.text)) dead.push(t.id);
+              }
+            }
+          }
+          if (dead.length) {
+            await supabase.from("push_tokens").delete().in("id", dead);
+            push.removed = dead.length;
+          }
+        }
+      } catch (e) {
+        push.error = String((e as Error)?.message ?? e).slice(0, 200);
+      }
+    }
+
     return json({
       ok: true,
       reminders_due: (dueReminders ?? []).length,
@@ -147,6 +261,7 @@ serve(async (req) => {
       reminders_cancelled: cancelIds.length,
       overdue_found: (openTasks ?? []).length,
       notifications_created: inserted,
+      push,
     });
   } catch (e) {
     return json({ error: String((e as Error)?.message ?? e) }, 500);
