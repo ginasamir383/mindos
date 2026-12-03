@@ -12,6 +12,8 @@ create table public.profiles (
   language text not null default 'ar' check (language in ('ar','en')),
   timezone text not null default 'Africa/Cairo',
   theme text not null default 'system' check (theme in ('light','dark','system')),
+  theme_palette text not null default 'midnight',   -- color palette chosen by the user (Run 17)
+  theme_mode text not null default 'dark' check (theme_mode in ('light','dark')),
   privacy jsonb not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

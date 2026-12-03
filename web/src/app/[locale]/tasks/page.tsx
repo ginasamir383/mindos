@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Nav from "@/components/Nav";
 
 type Task = {
   id: string;
@@ -26,10 +27,10 @@ type Project = { id: string; name: string };
 
 const PRIORITIES = ["low", "medium", "high", "urgent"] as const;
 const PRIORITY_STYLE: Record<string, string> = {
-  low: "bg-slate-500/30 text-slate-300",
-  medium: "bg-sky-500/30 text-sky-300",
-  high: "bg-amber-500/30 text-amber-300",
-  urgent: "bg-red-500/30 text-red-300",
+  low: "badge badge-low",
+  medium: "badge badge-medium",
+  high: "badge badge-high",
+  urgent: "badge badge-urgent",
 };
 const COLUMNS = ["todo", "in_progress", "done"] as const;
 
@@ -284,14 +285,11 @@ export default function TasksPage() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-5xl mx-auto">
-      <header className="flex items-center justify-between mb-6">
-        <Link href={`/${locale}/dashboard/`} className="text-2xl font-bold brand-gradient">MINDOS</Link>
-        <Link href={`/${locale}/dashboard/`} className="text-sm text-dim hover:underline">{c("back")}</Link>
-      </header>
+      <Nav current="tasks" />
 
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        {overdueCount > 0 && <span className="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-300">{overdueCount} {t("overdue")}</span>}
+        <h1 className="page-title">{t("title")}</h1>
+        {overdueCount > 0 && <span className="badge badge-urgent text-xs">{overdueCount} {t("overdue")}</span>}
         <div className="ms-auto flex gap-2 items-center">
           <label className="text-xs text-dim flex items-center gap-1">
             <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} className="accent-violet-500" />
@@ -302,8 +300,8 @@ export default function TasksPage() {
         </div>
       </div>
 
-      <form onSubmit={add} className="card mb-6 flex flex-wrap gap-2 items-center">
-        <input className="input flex-1 min-w-48" placeholder={t("addPlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <form onSubmit={add} className="card mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+        <input className="input sm:col-span-2" placeholder={t("addPlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} />
         <input type="datetime-local" className="input" value={due} onChange={(e) => setDue(e.target.value)} aria-label={t("dueDate")} />
         <select className="input" value={priority} onChange={(e) => setPriority(e.target.value)} aria-label={t("priorityLabel")}>
           {PRIORITIES.map((p) => <option key={p} value={p}>{t(`priority.${p}`)}</option>)}

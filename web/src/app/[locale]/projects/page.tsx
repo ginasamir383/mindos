@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Nav from "@/components/Nav";
 
 type Project = {
   id: string;
@@ -159,15 +160,12 @@ export default function ProjectsPage() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-5xl mx-auto">
-      <header className="flex items-center justify-between mb-6">
-        <Link href={`/${locale}/dashboard/`} className="text-2xl font-bold brand-gradient">MINDOS</Link>
-        <Link href={`/${locale}/dashboard/`} className="text-sm text-dim hover:underline">{c("back")}</Link>
-      </header>
+      <Nav current="projects" />
 
       {!open ? (
         <>
           <div className="flex items-center gap-3 mb-4">
-            <h1 className="text-xl font-semibold">{t("title")}</h1>
+            <h1 className="page-title">{t("title")}</h1>
             <button onClick={() => setShowForm((v) => !v)} className="btn-primary !py-1.5 !px-3 text-sm ms-auto">+ {t("add")}</button>
           </div>
           {showForm && (
@@ -205,7 +203,7 @@ export default function ProjectsPage() {
           <div className="card mb-4">
             <div className="flex flex-wrap items-start gap-3">
               <div className="flex-1 min-w-48">
-                <h1 className="text-xl font-semibold">{open.name}</h1>
+                <h1 className="page-title">{open.name}</h1>
                 {open.final_goal && <p className="text-sm text-dim mt-1">{open.final_goal}</p>}
                 {open.deadline && <p className="text-xs text-dim mt-1">{t("deadline")}: {open.deadline}</p>}
               </div>
@@ -281,7 +279,7 @@ export default function ProjectsPage() {
               <div className="flex flex-col gap-2">
                 {(open.risks ?? []).map((r, i) => (
                   <div key={i} className="text-sm bg-white/5 rounded-lg p-2 flex items-center gap-2">
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${r.level === "high" ? "bg-red-500/30 text-red-300" : r.level === "medium" ? "bg-amber-500/30 text-amber-300" : "bg-slate-500/30 text-slate-300"}`}>{t(`risk.${r.level}`)}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${r.level === "high" ? "badge badge-urgent" : r.level === "medium" ? "badge badge-high" : "badge badge-low"}`}>{t(`risk.${r.level}`)}</span>
                     <span className="flex-1">{r.title}</span>
                     <button onClick={() => removeRisk(open, i)} className="text-xs text-dim hover:text-red-400" aria-label={c("delete")}>✕</button>
                   </div>

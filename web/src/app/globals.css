@@ -159,6 +159,7 @@ body {
   flex: 1 1 auto;
 }
 .app-link {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -239,4 +240,79 @@ body {
   .app-header { margin: -1rem -1rem 1.25rem; padding: 0.6rem 0.75rem; }
   .app-link span:not(.app-link-icon) { display: none; }
   .app-link { padding: 0.45rem 0.55rem; }
+}
+
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.25rem;
+}
+.page-sub { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 1.25rem; }
+
+/* mobile menu */
+.app-burger {
+  display: none;
+  font-size: 1.1rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--card-border);
+  background: var(--bg-soft);
+  color: var(--text);
+}
+.app-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  backdrop-filter: blur(16px);
+}
+.app-sheet .app-link { font-size: 1rem; padding: 0.7rem 0.9rem; border-radius: 0.8rem; }
+@media (max-width: 720px) {
+  .app-burger { display: inline-flex; }
+  .app-nav { display: none; }
+  .app-tools .theme-dots { display: none; }
+}
+
+/* palette-aware status badges: readable on every palette, dark or light */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.badge-low {
+  background: color-mix(in srgb, var(--text-dim) 18%, transparent);
+  color: var(--text-dim);
+  border-color: color-mix(in srgb, var(--text-dim) 30%, transparent);
+}
+.badge-medium {
+  background: color-mix(in srgb, #2f9bd6 20%, transparent);
+  color: color-mix(in srgb, #2f9bd6 55%, var(--text));
+  border-color: color-mix(in srgb, #2f9bd6 45%, transparent);
+}
+.badge-high {
+  background: color-mix(in srgb, #d68a12 22%, transparent);
+  color: color-mix(in srgb, #b8760a 60%, var(--text));
+  border-color: color-mix(in srgb, #d68a12 50%, transparent);
+}
+.badge-urgent {
+  background: color-mix(in srgb, #e0483f 20%, transparent);
+  color: color-mix(in srgb, #d33a30 60%, var(--text));
+  border-color: color-mix(in srgb, #e0483f 50%, transparent);
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 72%, var(--primary-soft)));
+  color: #fff;
+  text-shadow: 0 1px 1px color-mix(in srgb, var(--primary) 60%, #000);
 }

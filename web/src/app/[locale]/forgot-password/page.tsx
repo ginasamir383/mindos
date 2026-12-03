@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { ThemeDots } from "@/components/ThemeSwitcher";
 
 export default function ForgotPasswordPage() {
   const t = useTranslations("auth");
@@ -24,7 +25,10 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
+    <main className="min-h-screen flex items-center justify-center p-6 relative">
+      <div className="absolute top-4 end-4">
+        <ThemeDots />
+      </div>
       <div className="card w-full max-w-md">
         <h2 className="text-xl font-semibold">{t("resetTitle")}</h2>
         <p className="text-dim text-sm mb-6">{t("resetSubtitle")}</p>

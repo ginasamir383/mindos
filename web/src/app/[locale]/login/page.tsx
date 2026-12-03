@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { ThemeDots } from "@/components/ThemeSwitcher";
 import { GOOGLE_OAUTH_ENABLED } from "@/lib/features";
 
 export default function LoginPage() {
@@ -40,7 +41,10 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
+    <main className="min-h-screen flex items-center justify-center p-6 relative">
+      <div className="absolute top-4 end-4">
+        <ThemeDots />
+      </div>
       <div className="card w-full max-w-md">
         <h1 className="text-3xl font-bold brand-gradient">{b("name")}</h1>
         <p className="text-dim text-sm mt-1">{b("tagline")}</p>

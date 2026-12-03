@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { DEFAULT_MODE, DEFAULT_PALETTE, Mode, STORAGE_KEY, applyTheme } from "@/lib/theme";
+import { createClient } from "@/lib/supabase/client";
 
 type ThemeState = {
   palette: string;
@@ -18,26 +19,63 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     palette: DEFAULT_PALETTE,
     mode: DEFAULT_MODE,
   });
+  // True once the saved choice (profile first, device second) has been applied.
+  // Until then nothing is written back, so the default never overwrites it.
+  const [hydrated, setHydrated] = useState(false);
 
-  // Load the saved choice once, then paint it.
   useEffect(() => {
-    let saved: { palette?: string; mode?: Mode } | null = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    } catch { /* ignore malformed value */ }
-    setTheme({
-      palette: saved?.palette ?? DEFAULT_PALETTE,
-      mode: saved?.mode === "light" ? "light" : "dark",
-    });
+    let cancelled = false;
+    (async () => {
+      let next: { palette: string; mode: Mode } = { palette: DEFAULT_PALETTE, mode: DEFAULT_MODE };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+        if (saved?.palette) {
+          next = { palette: saved.palette, mode: saved.mode === "light" ? "light" : "dark" };
+        }
+      } catch { /* ignore malformed value */ }
+
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data } = await supabase
+            .from("profiles")
+            .select("theme_palette, theme_mode")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (data?.theme_palette) {
+            next = { palette: data.theme_palette, mode: data.theme_mode === "light" ? "light" : "dark" };
+          }
+        }
+      } catch { /* offline or column missing: keep the device choice */ }
+
+      if (cancelled) return;
+      setTheme(next);
+      setHydrated(true);
+    })();
+    return () => { cancelled = true; };
   }, []);
 
-  // Paint + remember on every change.
+  // Paint on every change; remember it on the device; save it to the profile
+  // only after hydration, so the default can never overwrite a saved palette.
   useEffect(() => {
     applyTheme(theme.palette, theme.mode);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
     } catch { /* storage may be unavailable */ }
-  }, [theme]);
+    if (!hydrated) return;
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        await supabase
+          .from("profiles")
+          .update({ theme_palette: theme.palette, theme_mode: theme.mode })
+          .eq("id", user.id);
+      } catch { /* keep the local choice if the write fails */ }
+    })();
+  }, [theme, hydrated]);
 
   const setPalette = useCallback((id: string) => setTheme((t) => ({ ...t, palette: id })), []);
   const setMode = useCallback((m: Mode) => setTheme((t) => ({ ...t, mode: m })), []);

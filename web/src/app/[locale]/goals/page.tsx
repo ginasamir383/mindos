@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Nav from "@/components/Nav";
 
 type Goal = {
   id: string;
@@ -158,13 +159,10 @@ export default function GoalsPage() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-5xl mx-auto">
-      <header className="flex items-center justify-between mb-6">
-        <Link href={`/${locale}/dashboard/`} className="text-2xl font-bold brand-gradient">MINDOS</Link>
-        <Link href={`/${locale}/dashboard/`} className="text-sm text-dim hover:underline">{c("back")}</Link>
-      </header>
+      <Nav current="goals" />
 
       <div className="flex items-center gap-3 mb-4">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
+        <h1 className="page-title">{t("title")}</h1>
         <button onClick={() => setShowForm((v) => !v)} className="btn-primary !py-1.5 !px-3 text-sm ms-auto">+ {t("add")}</button>
       </div>
 

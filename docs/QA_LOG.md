@@ -337,3 +337,20 @@ Verified (real rendering, not assertions):
 Screenshots: /downloads/mindos-design/*.png
 NOT YET DONE (next slices): palette is device-local only (not yet stored on the profile), tasks/goals/calendar/projects/chat/memory still use their old headers, mobile nav is icon-only and needs a proper mobile menu.
 Result: 6 PASS, 0 FAIL.
+
+## Run 17 - Design pass 2: whole app on the new shell, palette saved on the profile (Dec 3, ~11:44-11:49 EET)
+Built:
+- tasks, goals, calendar, projects, chat, memory all migrated to the shared app header (pill nav, active state, theme dots, sign out); login, signup and forgot-password get the palette dots too, so she can pick colors before signing in.
+- Palette now lives on the account: profiles.theme_palette + profiles.theme_mode (added by SQL), loaded on start and written back on every change; localStorage stays as the offline fallback.
+- Real mobile menu: under 720px the nav becomes a burger that opens a full-screen sheet with all pages, theme dots and sign out.
+- Palette-aware badges (priority/risk/overdue) that stay readable in light palettes, compact 4-column add-task form, page titles scaled up.
+
+1. PASS DB columns added and readable (theme_palette/theme_mode on every profile, defaults midnight/dark).
+2. PASS profile palette loads into the UI: profile set to sapphire/light with the device set to rose/dark -> the app rendered sapphire light.
+3. PASS clicking a palette dot saves to the account: clicked Graphite in the real dashboard -> profiles.theme_palette became graphite.
+4. FOUND AND FIXED a real race: the provider's first paint wrote the default palette back to the profile before the load finished, wiping the saved choice (profile was reset to midnight). Fixed with a hydration gate; re-tested: profile stayed sapphire/light while the device said rose/dark, and the UI rendered sapphire.
+5. PASS every page renders on the new shell in both locales (ar: dashboard, tasks, goals, calendar, projects, chat, memory, analytics, notifications, profile, login; en: tasks, dashboard) - 12 pages 200 on gh-pages 1e1ab29f.
+6. PASS contrast pass: priority badges readable in light palettes (منخفضة grey, متوسطة blue, عالية amber, متأخرة red), add-task form now a compact grid instead of seven stacked full-width fields.
+Screenshots: /downloads/mindos-design/ (tasks-ar-sapphire-light, goals-ar-emerald, race-fix-sapphire, dashboard-ar-mobile, and the earlier palette set).
+NOT YET DONE: interaction test harness (clicking is done by injecting a script into a copy of the built page - fine for QA, not a substitute for a real browser driver); the Android app is still Phase 7.
+Result: 6 PASS (1 real bug found and fixed), 0 open FAIL.

@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Nav from "@/components/Nav";
 
 type Memory = {
   id: string;
@@ -79,10 +80,7 @@ export default function MemoryPage() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-3xl mx-auto">
-      <header className="flex items-center justify-between mb-6">
-        <Link href={`/${locale}/dashboard/`} className="text-2xl font-bold brand-gradient">MINDOS</Link>
-        <Link href={`/${locale}/dashboard/`} className="text-sm text-dim hover:underline">{c("back")}</Link>
-      </header>
+      <Nav current="memory" />
 
       <div className="card mb-6 flex items-center justify-between gap-4">
         <div>

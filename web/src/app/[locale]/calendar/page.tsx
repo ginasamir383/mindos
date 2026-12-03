@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Nav from "@/components/Nav";
 
 type Event = {
   id: string;
@@ -221,14 +222,11 @@ export default function CalendarPage() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-6xl mx-auto">
-      <header className="flex items-center justify-between mb-6">
-        <Link href={`/${locale}/dashboard/`} className="text-2xl font-bold brand-gradient">MINDOS</Link>
-        <Link href={`/${locale}/dashboard/`} className="text-sm text-dim hover:underline">{c("back")}</Link>
-      </header>
+      <Nav current="calendar" />
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        {conflicts.size > 0 && <span className="text-xs px-2 py-1 rounded-full bg-red-500/20 text-red-300">{conflicts.size / 2} {t("conflicts")}</span>}
+        <h1 className="page-title">{t("title")}</h1>
+        {conflicts.size > 0 && <span className="badge badge-urgent text-xs">{conflicts.size / 2} {t("conflicts")}</span>}
         <span className="text-xs text-dim">({tz})</span>
         <div className="ms-auto flex gap-2 items-center">
           <button onClick={() => shift(-1)} className="btn-ghost !py-1 !px-2 text-sm" aria-label={t("prev")}>‹</button>

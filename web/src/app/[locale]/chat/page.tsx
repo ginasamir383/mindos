@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Nav from "@/components/Nav";
 
 type Message = { id: string; role: "user" | "assistant"; content: string; created_at: string };
 type Conversation = { id: string; title: string | null; updated_at: string };
@@ -286,10 +287,7 @@ export default function ChatPage() {
 
   return (
     <main className="min-h-screen p-4 sm:p-6 max-w-5xl mx-auto flex flex-col">
-      <header className="flex items-center justify-between mb-4">
-        <Link href={`/${locale}/dashboard/`} className="text-2xl font-bold brand-gradient">MINDOS</Link>
-        <Link href={`/${locale}/dashboard/`} className="text-sm text-dim hover:underline">{c("back")}</Link>
-      </header>
+      <Nav current="assistant" />
 
       <div className="flex gap-4 flex-1 min-h-0">
         <aside className="hidden sm:flex flex-col gap-2 w-56 shrink-0">
