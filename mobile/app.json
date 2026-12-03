@@ -8,13 +8,15 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "android": {
-      "package": "com.mindos.app",
-      "edgeToEdgeEnabled": true
+      "package": "com.mindos.app"
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router"
+    ],
     "extra": {
       "supabaseUrl": "https://aeqqbtmbsydifvqavewq.supabase.co",
       "supabasePublishableKey": "sb_publishable_3RpE1zXUaUTXPzXZzdH10Q_c2hkx1hl"
-    }
+    },
+    "owner": "mindos-hagar"
   }
 }
