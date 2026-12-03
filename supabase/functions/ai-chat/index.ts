@@ -450,11 +450,31 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
   let convId: string | null = body?.conversation_id ?? null;
   if (!message) return { error: json({ error: "message_required" }, 400) };
 
-  // --- Rate limit: free tier daily AI message cap (usage_counters) ---
+  // --- Usage counting + plan limits (Phase 8) ---
+  // Usage is always counted. A cap is only applied when app_config
+  // enforce_plan_limits is true: the owner launched open with no in-app cap, so
+  // this stays off until she turns it on. Admin accounts are never capped.
   const period = new Date().toISOString().slice(0, 10); // UTC day
   const { data: counter } = await supabase.from("usage_counters")
     .select("ai_messages").eq("user_id", user.id).eq("period", period).maybeSingle();
   const used = counter?.ai_messages ?? 0;
+
+  const { data: cfgRow } = await supabase.from("app_config").select("value").eq("key", "enforce_plan_limits").maybeSingle();
+  const enforceLimits = cfgRow?.value === true || cfgRow?.value === "true";
+  if (enforceLimits) {
+    const { data: adminRow } = await supabase.from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
+    if (!adminRow) {
+      const { data: subRow } = await supabase.from("subscriptions").select("plan_id")
+        .eq("user_id", user.id).eq("status", "active").maybeSingle();
+      const planId = (subRow?.plan_id as string) ?? "free";
+      const { data: planRow } = await supabase.from("plans").select("limits").eq("id", planId).maybeSingle();
+      const rawCap = (planRow?.limits as Record<string, unknown> | null)?.ai_messages_per_day;
+      const cap = Number(rawCap ?? 20);
+      if (Number.isFinite(cap) && cap > 0 && used >= cap) {
+        return { error: json({ error: "limit_reached", plan: planId, limit: cap, used, upgrade: true }, 429) };
+      }
+    }
+  }
 
   if (!convId) {
     const { data: conv, error } = await supabase
