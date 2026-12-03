@@ -82,7 +82,8 @@
     "memory": "Memory",
     "analytics": "Analytics",
     "settings": "Settings",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "admin": "Admin"
   },
   "chat": {
     "newChat": "New chat",

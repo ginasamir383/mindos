@@ -405,3 +405,22 @@ Notifications rendered in headless Chrome with live rows and no offline banner.
 Not tested: the offline path itself (needs a device with the radio off, or a
 browser offline mode this harness does not have), and realtime push of changes
 (the tables are not in the `supabase_realtime` publication yet).
+
+## Run 19 - Phase 8 started (admin API + admin panel)
+
+Written this run, not yet deployed or exercised:
+- `supabase/functions/admin-api/index.ts`: every call resolves the caller's JWT,
+  requires the caller to be in `admin_users`, and only then uses the service-role
+  client. Actions: stats, users, plans, update_plan, set_plan, whoami.
+- `web/src/app/[locale]/admin/page.tsx`: stats cards, plan/price editor, user
+  list with per-user plan switch and today's AI/voice usage. Shows "admins only"
+  when the function answers 403.
+- Nav: the admin entry appears only after the admin page has confirmed the
+  account server-side.
+
+Executed checks: `tsc --noEmit` clean in `web/`; `next build` clean and
+`out/ar/admin/index.html` + `out/en/admin/index.html` are produced.
+
+Still to do before this phase counts as tested: deploy `admin-api`, seed a
+non-admin and an admin caller and verify 403 vs 200, check the stats numbers
+against SQL, exercise a price change and a plan switch, then deploy the site.

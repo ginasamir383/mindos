@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -17,6 +17,7 @@ const ICONS: Record<string, string> = {
   memory: "❖",
   analytics: "◔",
   notifications: "◔",
+  admin: "⚙",
 };
 
 export default function Nav({ current }: { current?: string }) {
@@ -37,6 +38,16 @@ export default function Nav({ current }: { current?: string }) {
     { key: "analytics", href: `/${locale}/analytics/` },
     { key: "notifications", href: `/${locale}/notifications/` },
   ];
+
+  // The admin entry only appears after the admin page has confirmed the account
+  // is in admin_users. The page itself re-checks server-side on every load.
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("mindos.admin") === "1") setIsAdmin(true);
+    } catch {}
+  }, []);
+  if (isAdmin) items.push({ key: "admin", href: `/${locale}/admin/` });
 
   async function logout() {
     const supabase = createClient();

@@ -82,7 +82,8 @@
     "memory": "الذاكرة",
     "analytics": "التحليلات",
     "settings": "الإعدادات",
-    "notifications": "التنبيهات"
+    "notifications": "التنبيهات",
+    "admin": "الإدارة"
   },
   "chat": {
     "newChat": "محادثة جديدة",
