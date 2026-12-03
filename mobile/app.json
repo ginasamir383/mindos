@@ -16,7 +16,10 @@
     ],
     "extra": {
       "supabaseUrl": "https://aeqqbtmbsydifvqavewq.supabase.co",
-      "supabasePublishableKey": "sb_publishable_3RpE1zXUaUTXPzXZzdH10Q_c2hkx1hl"
+      "supabasePublishableKey": "sb_publishable_3RpE1zXUaUTXPzXZzdH10Q_c2hkx1hl",
+      "eas": {
+        "projectId": "715fc797-8e34-4eb7-94a0-b6fa6f78bad9"
+      }
     },
     "owner": "mindos-hagar"
   }
