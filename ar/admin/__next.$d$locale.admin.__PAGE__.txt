@@ -5,7 +5,7 @@
 b:I[47257,["$4"],"ClientPageRoot"]
 c:"/mindos/_next/static/chunks/3-3jc4cqytds3.js"
 d:"/mindos/_next/static/chunks/1sk270es-p-gb.js"
-e:"/mindos/_next/static/chunks/3b__plicbwy7s.js"
+e:"/mindos/_next/static/chunks/0h7ka2nxpik3l.js"
 f:I[10641,["$4","$c","$d","$e"],"default"]
 12:I[97367,["$4"],"OutletBoundary"]
 13:"$Sreact.suspense"
@@ -17,10 +17,10 @@ f:I[10641,["$4","$c","$d","$e"],"default"]
 8:X
 8:C
 9:X
-a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$Lb",null,{"Component":"$f","serverProvidedParams":{"searchParams":{},"params":{"locale":"ar"},"promises":["$@10","$@11"]}}],[["$","script","script-0",{"src":"/mindos/_next/static/chunks/3b__plicbwy7s.js","async":true}]],["$","$L12",null,{"children":["$","$13",null,{"name":"Next.MetadataOutlet","children":"$@14"}]}]]}],"p":"$@15","v":null,"s":"$9"}}]]
+a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$Lb",null,{"Component":"$f","serverProvidedParams":{"searchParams":{},"params":{"locale":"ar"},"promises":["$@10","$@11"]}}],[["$","script","script-0",{"src":"/mindos/_next/static/chunks/0h7ka2nxpik3l.js","async":true}]],["$","$L12",null,{"children":["$","$13",null,{"name":"Next.MetadataOutlet","children":"$@14"}]}]]}],"p":"$@15","v":null,"s":"$9"}}]]
 2:[["children",{"s":"admin","h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
 1:[["children",{"s":{"n":"locale","t":"d","k":"ar","s":[]},"h":32,"c":"$Q2"}]]
-0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L17",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L19",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$13",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"MINDOS - Your Life. Your Mind. Your AI."}],["$","meta","1",{"name":"description","content":"AI Personal Life Operating System"}],["$","link","2",{"rel":"icon","href":"/mindos/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$9"}},"a":"$@1c","u":"$@1d","b":"TcrS8X5kzfpJgB_CvRSso"}
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L17",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L19",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$13",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"MINDOS - Your Life. Your Mind. Your AI."}],["$","meta","1",{"name":"description","content":"AI Personal Life Operating System"}],["$","link","2",{"rel":"icon","href":"/mindos/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1a","3",{}]]}]}],null]}],null]}],"p":"$@1b","v":null,"s":"$9"}},"a":"$@1c","u":"$@1d","b":"IF7s08ZK57m971nFUuvcF"}
 10:{}
 11:"$a:0:1:d:r:props:children:0:props:serverProvidedParams:params"
 14:null
