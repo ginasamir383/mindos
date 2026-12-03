@@ -81,6 +81,15 @@ export function Badge({ label, tone = "low" }: { label: string; tone?: "low" | "
   );
 }
 
+export function Offline() {
+  const { tokens } = useTheme();
+  return (
+    <View style={[styles.offline, { backgroundColor: tokens.card, borderColor: tokens.cardBorder }]}>
+      <Text style={{ color: tokens.textDim, fontSize: 12, textAlign: "right" }}>مفيش اتصال — دي آخر نسخة محفوظة على الجهاز</Text>
+    </View>
+  );
+}
+
 export function Loading() {
   const { tokens } = useTheme();
   return (
@@ -100,4 +109,5 @@ const styles = StyleSheet.create({
   button: { borderRadius: 14, paddingVertical: 13, paddingHorizontal: 16, marginTop: 8 },
   badge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2, alignSelf: "flex-start" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  offline: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, marginTop: 10 },
 });

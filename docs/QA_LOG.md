@@ -389,3 +389,19 @@ Not tested here (named for the final report): running the app on a physical
 Android device or emulator (no device in this environment - verification is the
 bundle build plus the web render of the same components), and push notification
 delivery to a device (no device tokens registered).
+
+## Run 18b - mobile offline cache + focus refresh
+
+Added `mobile/lib/cache.ts`: each screen shows the last saved snapshot from the
+device immediately, then replaces it with live data; a failed request keeps the
+snapshot and shows an offline line instead of an empty screen. Tasks and
+Notifications also refetch when the tab regains focus, so a change made on the
+web shows up on the phone.
+
+Executed: `npx tsc --noEmit` 0 errors; `npx expo export --platform android`
+built (3.6 MB Hermes bundle); `npx expo export --platform web` built and Tasks +
+Notifications rendered in headless Chrome with live rows and no offline banner.
+
+Not tested: the offline path itself (needs a device with the radio off, or a
+browser offline mode this harness does not have), and realtime push of changes
+(the tables are not in the `supabase_realtime` publication yet).

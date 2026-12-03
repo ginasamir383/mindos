@@ -1,27 +1,34 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { supabase } from "@/lib/supabase";
-import { Body, Button, Card, H1, Muted, Screen } from "@/components/ui";
+import { useCached } from "@/lib/cache";
+import { Body, Button, Card, H1, Muted, Offline, Screen } from "@/components/ui";
 
 type Notification = { id: string; type: string; title: string; body: string | null; read_at: string | null; created_at: string };
 
 export default function Notifications() {
-  const [items, setItems] = useState<Notification[]>([]);
-
-  const load = useCallback(async () => {
-    const { data } = await supabase
+  const fetcher = useCallback(async () => {
+    const { data, error } = await supabase
       .from("notifications")
       .select("id,type,title,body,read_at,created_at")
       .order("created_at", { ascending: false })
       .limit(50);
-    setItems((data ?? []) as Notification[]);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Notification[];
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  const { data: items, refresh, offline } = useCached<Notification[]>("notifications", fetcher, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
 
   async function markRead(id: string) {
     await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
-    await load();
+    await refresh();
   }
 
   return (
@@ -29,6 +36,7 @@ export default function Notifications() {
       <ScrollView>
         <H1>التنبيهات</H1>
         <Muted>{items.filter((i) => !i.read_at).length} غير مقروء</Muted>
+        {offline && <Offline />}
 
         {items.length === 0 && <Card style={{ marginTop: 16 }}><Muted>لا شيء هنا بعد. التذكيرات والملخصات ستظهر هنا.</Muted></Card>}
 
