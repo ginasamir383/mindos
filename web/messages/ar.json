@@ -52,7 +52,18 @@
     "emptyProjects": "لا مشروعات حالية.",
     "newTask": "مهمة جديدة",
     "assistant": "المساعد الذكي",
-    "askPlaceholder": "اسأل MINDOS أو اطلب إنشاء خطة..."
+    "askPlaceholder": "اسأل MINDOS أو اطلب إنشاء خطة...",
+    "suggestionTypes": {
+      "overload": "يوم مزدحم: {count} مهام يوم {date}. نعيد توزيع بعضها؟",
+      "deadline_risk_overdue": "متأخرة: \"{title}\" كان موعدها {date}.",
+      "deadline_risk_soon": "موعد قريب: \"{title}\" (أولوية {priority}) خلال ٢٤ ساعة.",
+      "stalled_goal": "هدف متوقف: \"{title}\" بلا تقدم منذ {days} يومًا.",
+      "schedule_conflict": "تعارض مواعيد: \"{a}\" يتداخل مع \"{b}\".",
+      "time_optimization": "{count} مهام بلا موعد. جولة تخطيط سريعة ستساعدك.",
+      "empty": "لا اقتراحات الآن. MINDOS يراجع بياناتك كل ساعة.",
+      "accept": "تم",
+      "dismiss": "تجاهل"
+    }
   },
   "nav": {
     "dashboard": "لوحة التحكم",

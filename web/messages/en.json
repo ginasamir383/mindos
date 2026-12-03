@@ -52,7 +52,18 @@
     "emptyProjects": "No current projects.",
     "newTask": "New task",
     "assistant": "AI Assistant",
-    "askPlaceholder": "Ask MINDOS or request a plan..."
+    "askPlaceholder": "Ask MINDOS or request a plan...",
+    "suggestionTypes": {
+      "overload": "Heavy day: {count} tasks due on {date}. Spread some out?",
+      "deadline_risk_overdue": "Overdue: \"{title}\" was due {date}.",
+      "deadline_risk_soon": "Due soon: \"{title}\" ({priority}) is due within 24 hours.",
+      "stalled_goal": "Stalled goal: \"{title}\" has had no progress for {days} days.",
+      "schedule_conflict": "Schedule conflict: \"{a}\" overlaps \"{b}\".",
+      "time_optimization": "{count} tasks have no date. A quick planning pass would help.",
+      "empty": "No suggestions right now. MINDOS checks your data every hour.",
+      "accept": "Done",
+      "dismiss": "Dismiss"
+    }
   },
   "nav": {
     "dashboard": "Dashboard",

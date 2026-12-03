@@ -287,3 +287,15 @@ Prompted by main's QA-gap review. Live against prod, test user A.
 OBSERVATION: legacy QA fixture "Buy groceries" (test user A) absent from the task list after this run with no matching delete in these steps; no delete path exists in the product code. Account state now verified directly: 8 intentional QA fixtures remain.
 VERIFIED SCOPE of confirm-before-act (for the final report): gates update_task and split_project only, in both typed chat and voice (shared ai-chat brain); create_task/create_goal/create_event/set_reminder execute immediately; search_memory is a read; delete/edit-goal/message-sending are not supported and the assistant says so.
 Result: 4 PASS, 0 FAIL.
+
+## Run 14 - Phase 6 slice 1: suggestions-engine cron + dashboard card (Dec 3, ~03:45-04:02 EET)
+1. PASS suggestions-engine deployed (new edge function, rule-based: overload 6+/day, deadline_risk overdue or high/urgent <24h, stalled_goal 14d, schedule_conflict 7d window, time_optimization 5+ unplanned). Service-role scan of all users.
+2. PASS auth: POST without the cron token -> 403 forbidden. Token lives only in public.cron_config (RLS on, revoked from anon/authenticated, select granted to service_role only); pg_cron job reads it from the DB, so it never leaves the database.
+3. FOUND+FIXED: new-project default grants cover only the authenticated role; service_role got "permission denied" on cron_config and 0 rows on core tables. Granted select (cron_config, profiles, tasks, goals, events, suggestions) + insert (suggestions) to service_role. Recorded for future cron functions.
+4. PASS cron: pg_cron + pg_net enabled, job suggestions-engine-hourly (23 * * * *) verified active in cron.job; manual fire of the exact cron body -> HTTP 200 {users:3, created:1} creating the genuine suggestion deadline_risk "Water the plants" (overdue since Dec 2) for test user A, readable via REST under RLS.
+5. PASS dedupe: second fire -> created:0.
+6. PASS dismiss path: PATCH status=dismissed as the owning user (the dashboard card's action) works under RLS.
+7. FOUND+FIXED: a dismissed suggestion would reappear at the next hourly run; engine now also skips keys dismissed within 7 days. Redeployed; third fire -> created:0.
+8. PASS dashboard: suggestions card (pending top 3, localized text per type en+ar, accept/dismiss buttons) + chat entry kept. Build clean, bundle secret-scan clean (only supabase-js library strings), deployed gh-pages 451b7529; /ar/dashboard and /en/dashboard serve 200.
+UNTESTED: visual render of the dashboard card and /ar/calendar RTL (github.io still refuses to load in the cloud browser, both configs; curl 200). Notifications-dispatch and daily-briefing crons not built yet.
+Result: 7 PASS + 2 fixed, 0 open FAIL.
