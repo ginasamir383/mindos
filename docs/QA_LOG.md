@@ -424,3 +424,36 @@ Executed checks: `tsc --noEmit` clean in `web/`; `next build` clean and
 Still to do before this phase counts as tested: deploy `admin-api`, seed a
 non-admin and an admin caller and verify 403 vs 200, check the stats numbers
 against SQL, exercise a price change and a plan switch, then deploy the site.
+
+## Run 19b - admin-api deployed and tested against the live project
+
+Deployed `admin-api` to project aeqqbtmbsydifvqavewq through the dashboard editor
+and granted service_role access on admin_users, plans, subscriptions,
+usage_counters and ai_actions (the new-project default grants do not cover them;
+without this the function answered 500 "permission denied for table admin_users").
+
+Executed against the live function (real HTTP calls, real JWTs):
+
+| Case | Call | Result |
+| --- | --- | --- |
+| no token | POST stats | 401 unauthorized |
+| signed-in non-admin | POST whoami / stats | 403 forbidden |
+| signed-in admin | POST whoami | 200 `{admin:true}` |
+| signed-in admin | POST stats | 200 users 3, tasks 14, active_subs 3, actions_total 34, actions_failed 0, notifications_24h 6 |
+| signed-in admin | POST plans | 200 free 0 / pro 999 / ultra 1999 |
+| signed-in admin | POST users | 200 three accounts with plan + today's usage; her account shows role admin |
+| price edit | update_plan pro -> 998 -> 999 | 200 both ways, price restored |
+| price validation | update_plan pro -> -5 | rejected `price_out_of_range` |
+| plan switch | set_plan test user -> pro | 200, stats by_plan free 2 / pro 1, users list shows pro |
+| plan revert | subscriptions row back to free | verified free/active |
+| admin removal | delete test user from admin_users | `select` shows 1 admin, bfdecce0-… (her account only) |
+| after removal | whoami as test user | 403 forbidden |
+
+Temporary change reverted in the same run, as approved: the test account was in
+admin_users only for these calls and is out now. Her account is the only admin.
+
+Site redeployed with the admin page (gh-pages 54aaa0a6).
+
+Known gap: action-level validation errors come back with HTTP 200 and an
+`error` field instead of 4xx. The page handles it; tightening it is a small
+follow-up.
