@@ -644,3 +644,36 @@ Suites re-run after all changes: rest_suite 36/36 pass, ai_suite 13/13 pass.
 Still open: the Android internal distribution APK from main (build
 e82b9079-4b58-4bdc-bd18-8710d736a884, queued on Expo's free tier), and the
 assembled final QA report.
+
+## QA Run 25 - 2026-12-03 night (Phase 9 close-out, part 2)
+
+Public pages, both locales, signed in as the test account:
+- /en/login, /en/signup, /en/forgot-password, /ar/login, /ar/signup,
+  /ar/forgot-password all render with the right dir (ltr / rtl) and no error
+  text. The locale root redirects to /dashboard/ when a session exists.
+
+Admin panel, temporary grant:
+- Granted the test account admin via the Management API, loaded /en/admin/,
+  captured the panel: Users 3, Active subscriptions 3, AI messages today 26,
+  Voice seconds today 0, Tasks 14, AI actions 36 (0 failed), Pending
+  suggestions 0, Notifications (24h) 6, AI provider card (groq,
+  openai/gpt-oss-120b, "provider key is configured on the server"), Plans and
+  Users sections. Screenshot /downloads/cloud-browser-20261203-174602.png.
+- Grant removed, verified both ways: admin_users has exactly one row
+  (bfdecce0-6fa7-4524-963e-6f5b895cb6c6) and the test account gets
+  "This page is for admins only".
+
+Android build:
+- Earlier builds all failed in "Resolve build configuration" with "EAS project
+  not configured" because mobile/app.json had no extra.eas.projectId. Added it
+  (715fc797-8e34-4eb7-94a0-b6fa6f78bad9), commit e804305f.
+- Build f1b9ce34-1741-4589-9bb5-9fd7081fb05f (Android internal distribution,
+  branch main at e804305, profile preview) SUCCEEDED.
+  APK: https://expo.dev/artifacts/eas/1gAqIKuj5286JRb04OG3awWKuGk4MIDEhYEE0sLMgu8.apk
+  Install page: https://expo.dev/accounts/mindos-hagar/projects/mindos/builds/f1b9ce34-1741-4589-9bb5-9fd7081fb05f
+  Artifact verified with a ranged GET: HTTP 206, application/octet-stream from
+  eascdn.net, first bytes PK\x03\x04 (a real APK zip).
+
+Frontend secret scan: grep of web/out for gsk_/sk-/AIza/service_role/
+BEGIN PRIVATE KEY returns nothing; only the publishable anon key is present,
+which is expected.
