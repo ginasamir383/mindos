@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "167802574530",
+    "project_id": "mindos-d3ce7",
+    "storage_bucket": "mindos-d3ce7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:167802574530:android:af9188e7e1e709c3a64d5b",
+        "android_client_info": {
+          "package_name": "com.mindos.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
