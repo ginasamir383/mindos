@@ -5,17 +5,18 @@ import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import Nav from "@/components/Nav";
 
 type Suggestion = { id: string; type: string; payload: Record<string, unknown> };
 type Task = { id: string; title: string; status: string; due_at: string | null };
 type Goal = { id: string; title: string; progress_pct: number };
 type Project = { id: string; name: string; progress_pct: number };
 type EventRow = { id: string; title: string; start_at: string };
+type Briefing = { for_date: string; content: { summary?: string; focus?: string[]; risks?: string[] } };
 
 export default function DashboardPage() {
   const t = useTranslations("dashboard");
   const c = useTranslations("common");
-  const nav = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -24,6 +25,8 @@ export default function DashboardPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
+  const [unread, setUnread] = useState(0);
   const [donePct, setDonePct] = useState(0);
   const st = useTranslations("dashboard.suggestionTypes");
   const [ready, setReady] = useState(false);
@@ -42,19 +45,23 @@ export default function DashboardPage() {
       const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
       const todayEnd = new Date(); todayEnd.setHours(23, 59, 59, 999);
 
-      const [{ data: t }, { data: allT }, { data: g }, { data: p }, { data: e }, { data: s }] = await Promise.all([
+      const [{ data: t }, { data: allT }, { data: g }, { data: p }, { data: e }, { data: s }, { data: br }, { count: ncount }] = await Promise.all([
         supabase.from("tasks").select("id,title,status,due_at").neq("status", "done").neq("status", "cancelled").order("due_at").limit(5),
         supabase.from("tasks").select("status"),
         supabase.from("goals").select("id,title,progress_pct").eq("status", "active").limit(4),
         supabase.from("projects").select("id,name,progress_pct").eq("status", "active").limit(4),
         supabase.from("events").select("id,title,start_at").gte("start_at", todayStart.toISOString()).lte("start_at", todayEnd.toISOString()).order("start_at").limit(5),
         supabase.from("suggestions").select("id,type,payload").eq("status", "pending").order("created_at", { ascending: false }).limit(3),
+        supabase.from("briefings").select("for_date,content").order("for_date", { ascending: false }).limit(1),
+        supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
       ]);
       setTasks(t ?? []);
       setGoals(g ?? []);
       setProjects(p ?? []);
       setEvents(e ?? []);
       setSuggestions(s ?? []);
+      setBriefing(((br ?? [])[0] ?? null) as Briefing | null);
+      setUnread(ncount ?? 0);
       const total = (allT ?? []).length;
       const done = (allT ?? []).filter((x) => x.status === "done").length;
       setDonePct(total ? Math.round((done / total) * 100) : 0);
@@ -108,20 +115,35 @@ export default function DashboardPage() {
     <main className="min-h-screen p-6 max-w-6xl mx-auto">
       <header className="flex items-center justify-between mb-8">
         <h1 className="text-2xl font-bold brand-gradient">MINDOS</h1>
-        <nav className="flex gap-4 text-sm text-dim items-center">
-          <Link href={`/${locale}/dashboard/`} className="hover:underline">{nav("dashboard")}</Link>
-          <Link href={`/${locale}/tasks/`} className="hover:underline">{nav("tasks")}</Link>
-          <Link href={`/${locale}/goals/`} className="hover:underline">{nav("goals")}</Link>
-          <Link href={`/${locale}/calendar/`} className="hover:underline">{nav("calendar")}</Link>
-          <Link href={`/${locale}/projects/`} className="hover:underline">{nav("projects")}</Link>
-          <Link href={`/${locale}/chat/`} className="hover:underline">{nav("assistant")}</Link>
-          <Link href={`/${locale}/memory/`} className="hover:underline">{nav("memory")}</Link>
-          <button onClick={logout} className="hover:underline">{c("logout")}</button>
-        </nav>
+        <Nav current="dashboard" />
       </header>
 
       <h2 className="text-3xl font-semibold mb-1">{greeting}{name ? `، ${name}` : ""}</h2>
       <p className="text-dim mb-8">{t("todaySummary")}</p>
+
+      <section className="card mb-4">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <h3 className="font-semibold">{t("briefing")}</h3>
+          {unread > 0 && (
+            <Link href={`/${locale}/notifications/`} className="text-xs hover:underline" style={{ color: "var(--primary)" }}>
+              {t("unreadCount", { n: unread })}
+            </Link>
+          )}
+        </div>
+        {briefing?.content?.summary ? (
+          <div className="text-sm">
+            <p className="mb-2">{briefing.content.summary}</p>
+            {!!briefing.content.focus?.length && (
+              <ul className="list-disc ps-5 text-dim">
+                {briefing.content.focus.slice(0, 4).map((f, i) => <li key={i}>{f}</li>)}
+              </ul>
+            )}
+            <p className="text-xs text-dim mt-2">{t("briefingFor", { date: briefing.for_date })}</p>
+          </div>
+        ) : (
+          <p className="text-dim text-sm">{t("briefingEmpty")}</p>
+        )}
+      </section>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <section className="card">

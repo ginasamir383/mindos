@@ -63,7 +63,11 @@
       "empty": "No suggestions right now. MINDOS checks your data every hour.",
       "accept": "Done",
       "dismiss": "Dismiss"
-    }
+    },
+    "briefing": "Today's briefing",
+    "briefingEmpty": "Your first briefing arrives tomorrow morning.",
+    "briefingFor": "For {date}",
+    "unreadCount": "{n} new notifications"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -74,7 +78,8 @@
     "calendar": "Calendar",
     "memory": "Memory",
     "analytics": "Analytics",
-    "settings": "Settings"
+    "settings": "Settings",
+    "notifications": "Notifications"
   },
   "chat": {
     "newChat": "New chat",
@@ -246,5 +251,41 @@
     "actionsHint": "When off, MINDOS only chats; it never adds or edits tasks, events, goals or projects.",
     "voiceSpeak": "Voice replies",
     "voiceSpeakHint": "MINDOS reads replies out loud on the chat page."
+  },
+  "analytics": {
+    "title": "Analytics",
+    "subtitle": "Real numbers from your own tasks, goals and dates.",
+    "completionRate": "Completion rate",
+    "completionDetail": "{done} of {total} tasks done",
+    "thisWeek": "Completed this week",
+    "lastWeekDetail": "Last week: {n}",
+    "up": "up {pct}%",
+    "down": "down {pct}%",
+    "flat": "same as last week",
+    "onTime": "Done of what fell due",
+    "onTimeDetail": "{n} tasks were due in the last 7 days",
+    "byPriority": "By priority",
+    "openDone": "{open} open · {done} done",
+    "byDomain": "By area",
+    "noDomains": "No task areas set yet.",
+    "risks": "Needs attention",
+    "overdue": "Overdue",
+    "deferred": "Postponed",
+    "openTasks": "Open tasks",
+    "noData": "No tasks yet, so there is nothing to analyse."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "{n} unread",
+    "markAllRead": "Mark all read",
+    "markRead": "Mark read",
+    "empty": "Nothing here yet. Reminders and briefings will show up here.",
+    "types": {
+      "reminder": "Reminder",
+      "overdue": "Overdue",
+      "briefing": "Briefing",
+      "suggestion": "Suggestion",
+      "system": "MINDOS"
+    }
   }
 }

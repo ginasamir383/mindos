@@ -63,7 +63,11 @@
       "empty": "لا اقتراحات الآن. MINDOS يراجع بياناتك كل ساعة.",
       "accept": "تم",
       "dismiss": "تجاهل"
-    }
+    },
+    "briefing": "ملخص اليوم",
+    "briefingEmpty": "أول ملخص لك سيصل صباح الغد.",
+    "briefingFor": "لتاريخ {date}",
+    "unreadCount": "{n} تنبيه جديد"
   },
   "nav": {
     "dashboard": "لوحة التحكم",
@@ -74,7 +78,8 @@
     "calendar": "التقويم",
     "memory": "الذاكرة",
     "analytics": "التحليلات",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "notifications": "التنبيهات"
   },
   "chat": {
     "newChat": "محادثة جديدة",
@@ -246,5 +251,41 @@
     "actionsHint": "لما تقفليها، MINDOS بتتكلم بس؛ مش بتضيف أو تعدّل مهام أو مواعيد أو أهداف أو مشاريع.",
     "voiceSpeak": "الردود الصوتية",
     "voiceSpeakHint": "MINDOS بتقرأ الردود بصوت عالي في صفحة المحادثة."
+  },
+  "analytics": {
+    "title": "التحليلات",
+    "subtitle": "أرقام حقيقية من مهامك وأهدافك ومواعيدك.",
+    "completionRate": "نسبة الإنجاز",
+    "completionDetail": "{done} من {total} مهمة مكتملة",
+    "thisWeek": "أُنجز هذا الأسبوع",
+    "lastWeekDetail": "الأسبوع الماضي: {n}",
+    "up": "بزيادة {pct}%",
+    "down": "بانخفاض {pct}%",
+    "flat": "نفس الأسبوع الماضي",
+    "onTime": "المكتمل من المستحق",
+    "onTimeDetail": "{n} مهمة كان موعدها في آخر ٧ أيام",
+    "byPriority": "حسب الأولوية",
+    "openDone": "{open} مفتوحة · {done} مكتملة",
+    "byDomain": "حسب المجال",
+    "noDomains": "لا توجد مجالات محددة للمهام بعد.",
+    "risks": "تحتاج انتباه",
+    "overdue": "متأخرة",
+    "deferred": "مؤجلة",
+    "openTasks": "مهام مفتوحة",
+    "noData": "لا توجد مهام بعد، فلا شيء لتحليله."
+  },
+  "notifications": {
+    "title": "التنبيهات",
+    "subtitle": "{n} غير مقروء",
+    "markAllRead": "علّمي الكل كمقروء",
+    "markRead": "علّمي كمقروء",
+    "empty": "لا شيء هنا بعد. التذكيرات والملخصات ستظهر هنا.",
+    "types": {
+      "reminder": "تذكير",
+      "overdue": "متأخر",
+      "briefing": "ملخص",
+      "suggestion": "اقتراح",
+      "system": "MINDOS"
+    }
   }
 }

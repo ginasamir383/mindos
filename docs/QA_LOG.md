@@ -299,3 +299,21 @@ Result: 4 PASS, 0 FAIL.
 8. PASS dashboard: suggestions card (pending top 3, localized text per type en+ar, accept/dismiss buttons) + chat entry kept. Build clean, bundle secret-scan clean (only supabase-js library strings), deployed gh-pages 451b7529; /ar/dashboard and /en/dashboard serve 200.
 UNTESTED: visual render of the dashboard card and /ar/calendar RTL (github.io still refuses to load in the cloud browser, both configs; curl 200). Notifications-dispatch and daily-briefing crons not built yet.
 Result: 7 PASS + 2 fixed, 0 open FAIL.
+
+## Run 15 - Phase 6 slice 2: analytics page, notifications page, notifications-dispatch + daily-briefing crons (Dec 3, ~07:44-07:56 EET)
+Built: /analytics (completion rate, week-over-week, done-of-due, by-priority, by-area, overdue/postponed) and /notifications (list, mark read, mark all read) in both locales, shared Nav component, dashboard briefing card + unread count. Edge functions notifications-dispatch (every 5 min) and daily-briefing (hourly, per-user timezone at 07:00 local). pg_cron jobs notifications-dispatch-5min and daily-briefing-hourly registered and active (verified in cron.job). service_role grants added for reminders, user_settings, notifications, briefings (the Run 14 finding applied up front).
+
+1. PASS notifications-dispatch deployed; POST without the cron token -> 403 forbidden. daily-briefing: same, 403.
+2. PASS real cron end-to-end: the 05:50 UTC natural fire of notifications-dispatch created the genuine overdue notification for "Water the plants" (task overdue since Dec 2) with no manual trigger.
+3. PASS due reminders: 2 pending reminders (fire_at 05:40Z, linked to "call mom" and "Call supplier") -> 2 notifications created ("⏰ call mom", "⏰ Call supplier"), both reminders flipped pending -> sent.
+4. PASS idempotency: second dispatch run created 0 new rows; the overdue notification stayed at exactly 1 (20h per-task dedupe held).
+5. PASS notification prefs: with reminders=false a due reminder was cancelled and produced no notification; prefs restored to all-true afterwards.
+6. PASS daily-briefing (forced): briefing for 2026-12-03 created with content.source="ai" and an Arabic summary naming real rows (renew pharmacist license, water the plants, clinical-pharmacy goal) - real Groq output, not a template.
+7. PASS briefing idempotency: a second forced run skipped the user (already_today), still exactly 1 briefing row.
+8. PASS briefing hour gate (non-forced run at 07:54 local): created today's briefing for the two profiles whose local hour was 07 and had none ("QA Tester 2 Updated", "Gina Samir"), and did not duplicate for the user who already had one. A deleted briefing was regenerated correctly on the next non-forced run.
+9. PASS notifications access: owner JWT can read and PATCH read_at; anon key without a JWT is denied (permission denied for table notifications).
+10. PASS analytics numbers against hand-computed ground truth from the same REST payload (7 live tasks): completion 14% (1/7), completed this week 1 vs 0 last week (+100%), done-of-due 20% (1 of 5), overdue 1, postponed 0, open 6, priority split urgent 0 / high 1 / medium 2 open + 1 done / low 3, 0 task areas.
+11. PASS frontend deployed gh-pages 212f9b60: /ar/analytics, /en/analytics, /ar/notifications, /en/notifications all 200; /ar pages render dir="rtl" with Arabic copy (التحليلات / التنبيهات) and the new nav links.
+CLEANUP: one stale duplicate briefing notification (from the deleted-and-regenerated briefing row) removed; test reminders are now sent/cancelled fixtures.
+UNTESTED: visual render of the new pages and the dashboard briefing card in a real browser (github.io still refuses to load in the cloud browser on every config tried; curl 200), and push delivery to devices (no device tokens registered; notifications are in-app rows only).
+Result: 11 PASS, 0 FAIL.
