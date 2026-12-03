@@ -11,6 +11,8 @@
 //   plans        plan list (price + limits)
 //   update_plan  change a plan's name, price, features or limits
 //   set_plan     move a user onto a plan (no payment provider involved)
+//   provider     current AI provider/model settings + the allowed choices
+//   update_provider  change the provider/model the assistant uses
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -176,6 +178,55 @@ async function setPlan(admin: SupabaseClient, body: Record<string, unknown>) {
   return { ok: true, user_id: userId, plan_id: planId };
 }
 
+// Which model the assistant runs on. Changing this writes app_config rows that
+// ai-chat reads on every request, so no redeploy is needed. Only models this
+// backend actually knows how to call are allowed: a typo here would otherwise
+// break every chat for every user.
+const PROVIDERS = ["groq"];
+const MODELS = [
+  "openai/gpt-oss-120b",
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+  "meta-llama/llama-4-scout-17b-16e-instruct",
+  "qwen/qwen3-32b",
+];
+
+async function provider(admin: SupabaseClient) {
+  const { data, error } = await admin.from("app_config").select("key, value").in("key", ["ai_provider", "ai_model"]);
+  if (error) return { error: error.message };
+  const map = new Map((data ?? []).map((r) => [r.key as string, r.value]));
+  return {
+    provider: (map.get("ai_provider") as string) ?? "groq",
+    model: (map.get("ai_model") as string) ?? "openai/gpt-oss-120b",
+    providers: PROVIDERS,
+    models: MODELS,
+    // Never the key itself: only whether the provider is configured at all.
+    key_configured: Boolean(Deno.env.get("GROQ_API_KEY")),
+  };
+}
+
+async function updateProvider(admin: SupabaseClient, body: Record<string, unknown>) {
+  const prov = String(body.provider ?? "").trim();
+  const model = String(body.model ?? "").trim();
+  if (!PROVIDERS.includes(prov)) return { error: "unknown_provider", allowed: PROVIDERS };
+  if (!MODELS.includes(model)) return { error: "unknown_model", allowed: MODELS };
+  const now = new Date().toISOString();
+  let res = await admin.from("app_config").upsert([
+    { key: "ai_provider", value: prov, updated_at: now },
+    { key: "ai_model", value: model, updated_at: now },
+  ], { onConflict: "key" });
+  // app_config may not carry an updated_at column; retry without it rather than
+  // failing the save.
+  if (res.error && /updated_at/i.test(res.error.message)) {
+    res = await admin.from("app_config").upsert([
+      { key: "ai_provider", value: prov },
+      { key: "ai_model", value: model },
+    ], { onConflict: "key" });
+  }
+  if (res.error) return { error: res.error.message };
+  return { ok: true, provider: prov, model };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -199,6 +250,10 @@ Deno.serve(async (req) => {
         return json(await updatePlan(admin, body));
       case "set_plan":
         return json(await setPlan(admin, body));
+      case "provider":
+        return json(await provider(admin));
+      case "update_provider":
+        return json(await updateProvider(admin, body));
       case "whoami":
         return json({ user_id: callerId, admin: true });
       default:

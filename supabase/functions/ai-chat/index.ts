@@ -15,7 +15,11 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const MODEL = "openai/gpt-oss-120b";
+// Default model. The admin panel can override this at runtime through
+// app_config.ai_model (see provider settings in admin-api); the model actually
+// used for a request is reported back in the response as `model`.
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
+const SUPPORTED_PROVIDERS = ["groq"];
 const MEMORY_KINDS = ["profile", "goals", "projects", "tasks", "conversation", "knowledge"];
 // Owner decision 2026-12-02: launch open and unlimited; usage is counted
 // (usage_counters) for the admin dashboard and future pricing, but NO daily
@@ -51,11 +55,11 @@ function json(body: unknown, status = 200) {
   });
 }
 
-async function groq(groqKey: string, messages: unknown[], maxTokens: number) {
+async function groq(groqKey: string, messages: unknown[], maxTokens: number, model: string = DEFAULT_MODEL) {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, temperature: 0.7, max_tokens: maxTokens, messages }),
+    body: JSON.stringify({ model, temperature: 0.7, max_tokens: maxTokens, messages }),
   });
   if (!res.ok) return { error: (await res.text()).slice(0, 300), status: res.status };
   const data = await res.json();
@@ -63,11 +67,11 @@ async function groq(groqKey: string, messages: unknown[], maxTokens: number) {
 }
 
 // Streams Groq deltas; returns the full accumulated text (or an error).
-async function groqStream(groqKey: string, messages: unknown[], maxTokens: number, onDelta: (d: string) => void) {
+async function groqStream(groqKey: string, messages: unknown[], maxTokens: number, onDelta: (d: string) => void, model: string = DEFAULT_MODEL) {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, temperature: 0.7, max_tokens: maxTokens, stream: true, messages }),
+    body: JSON.stringify({ model, temperature: 0.7, max_tokens: maxTokens, stream: true, messages }),
   });
   if (!res.ok || !res.body) return { error: (await res.text().catch(() => "upstream error")).slice(0, 300), status: res.status };
   const reader = res.body.getReader();
@@ -103,6 +107,7 @@ function asIso(value: unknown): string | null {
 type Ctx = {
   supabase: SupabaseClient;
   groqKey: string;
+  model: string;
   userId: string;
   convId: string;
   userMsgId: string;
@@ -164,7 +169,7 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
     const second = await groq(groqKey, [
       ...baseMessages,
       { role: "system", content: `Memory search results for "${q}":${found.length ? `\n${found.map((f) => `- (${f.kind}${f.key ? `/${f.key}` : ""}) ${f.content}`).join("\n")}` : " nothing found. Say so honestly; do not invent."} Answer the user's question now.` },
-    ], 4096);
+    ], 4096, ctx.model);
     if (!second.error) {
       parsed = parseAction(second.content);
       reply = parsed.text;
@@ -400,7 +405,7 @@ async function finishChat(ctx: Ctx, firstReply: string): Promise<{ reply: string
         `Never store sensitive data (health details, religion, political views, financial account details, credentials) unless the user explicitly says "remember this". ` +
         `No markdown, no commentary — JSON array only.` },
       { role: "user", content: message },
-    ], 1024);
+    ], 1024, ctx.model);
     if (!extract.error) {
       try {
         const raw = extract.content.trim().replace(/^```json?\s*/i, "").replace(/```\s*$/, "");
@@ -458,6 +463,16 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
   const { data: counter } = await supabase.from("usage_counters")
     .select("ai_messages").eq("user_id", user.id).eq("period", period).maybeSingle();
   const used = counter?.ai_messages ?? 0;
+
+  // Provider + model come from app_config so the admin panel can change them
+  // without a redeploy. Unset means the defaults.
+  const { data: provRow } = await supabase.from("app_config").select("value").eq("key", "ai_provider").maybeSingle();
+  const provider = typeof provRow?.value === "string" && provRow.value.trim() ? provRow.value.trim() : "groq";
+  if (!SUPPORTED_PROVIDERS.includes(provider)) {
+    return { error: json({ error: "ai_provider_not_supported", provider }, 500) };
+  }
+  const { data: modelRow } = await supabase.from("app_config").select("value").eq("key", "ai_model").maybeSingle();
+  const model = typeof modelRow?.value === "string" && modelRow.value.trim() ? modelRow.value.trim() : DEFAULT_MODEL;
 
   const { data: cfgRow } = await supabase.from("app_config").select("value").eq("key", "enforce_plan_limits").maybeSingle();
   const enforceLimits = cfgRow?.value === true || cfgRow?.value === "true";
@@ -589,7 +604,7 @@ async function setup(req: Request): Promise<{ error?: Response; ctx?: Ctx & { st
 
   return {
     ctx: {
-      supabase, groqKey, userId: user.id, convId, userMsgId: userMsg.id,
+      supabase, groqKey, model, userId: user.id, convId, userMsgId: userMsg.id,
       message, locale, timezone, actionsEnabled, memoryEnabled, baseMessages, stream,
       forcedAction, pendingId, pendingCancelled,
       anonKey: Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -616,16 +631,16 @@ serve(async (req) => {
       if (ctx!.pendingCancelled) {
         const text = cancelText(ctx!.locale);
         await storeAssistant(ctx!, text);
-        return json({ conversation_id: ctx!.convId, reply: text, memories_saved: [] });
+        return json({ conversation_id: ctx!.convId, reply: text, memories_saved: [], model: ctx!.model });
       }
       if (ctx!.forcedAction) {
         const out = await finishChat(ctx!, "");
-        return json({ conversation_id: ctx!.convId, reply: out.reply, memories_saved: out.memoriesSaved });
+        return json({ conversation_id: ctx!.convId, reply: out.reply, memories_saved: out.memoriesSaved, model: ctx!.model });
       }
-      const chat = await groq(ctx!.groqKey, ctx!.baseMessages, 4096);
+      const chat = await groq(ctx!.groqKey, ctx!.baseMessages, 4096, ctx!.model);
       if (chat.error) return json({ error: "ai_upstream_error", status: chat.status, detail: chat.error }, 502);
       const out = await finishChat(ctx!, chat.content);
-      return json({ conversation_id: ctx!.convId, reply: out.reply, memories_saved: out.memoriesSaved });
+      return json({ conversation_id: ctx!.convId, reply: out.reply, memories_saved: out.memoriesSaved, model: ctx!.model });
     }
 
     const c = ctx!;
@@ -638,18 +653,18 @@ serve(async (req) => {
             const text = cancelText(c.locale);
             await storeAssistant(c, text);
             send({ delta: text });
-            send({ done: true, conversation_id: c.convId, reply: text, memories_saved: [] });
+            send({ done: true, conversation_id: c.convId, reply: text, memories_saved: [], model: c.model });
           } else if (c.forcedAction) {
             const out = await finishChat(c, "");
             send({ delta: out.reply });
-            send({ done: true, conversation_id: c.convId, reply: out.reply, memories_saved: out.memoriesSaved });
+            send({ done: true, conversation_id: c.convId, reply: out.reply, memories_saved: out.memoriesSaved, model: c.model });
           } else {
-            const first = await groqStream(c.groqKey, c.baseMessages, 4096, (d) => send({ delta: d }));
+            const first = await groqStream(c.groqKey, c.baseMessages, 4096, (d) => send({ delta: d }), c.model);
             if (first.error) {
               send({ error: "ai_upstream_error", status: first.status, detail: first.error });
             } else {
               const out = await finishChat(c, first.content);
-              send({ done: true, conversation_id: c.convId, reply: out.reply, memories_saved: out.memoriesSaved });
+              send({ done: true, conversation_id: c.convId, reply: out.reply, memories_saved: out.memoriesSaved, model: c.model });
             }
           }
         } catch (e) {

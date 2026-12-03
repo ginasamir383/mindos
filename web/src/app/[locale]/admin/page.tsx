@@ -34,6 +34,14 @@ type UserRow = {
   role: string | null;
 };
 
+type ProviderSettings = {
+  provider: string;
+  model: string;
+  providers: string[];
+  models: string[];
+  key_configured: boolean;
+};
+
 type Plan = { id: string; name: string; price_cents: number; currency: string; interval: string; features: Record<string, unknown>; limits: Record<string, unknown> };
 
 const TEXT = {
@@ -57,6 +65,12 @@ const TEXT = {
     save: "حفظ",
     saved: "اتحفظ",
     plan: "الخطة",
+    aiTitle: "مزوّد الذكاء الاصطناعي",
+    aiHint: "الموديل اللي المساعد بيرد بيه. التغيير بيسري على طول من غير نشر جديد.",
+    aiProvider: "المزوّد",
+    aiModel: "الموديل",
+    aiKeyOk: "مفتاح المزوّد متسجّل على السيرفر.",
+    aiKeyMissing: "مفتاح المزوّد مش متسجّل على السيرفر، فالمحادثة هتوقف لحد ما يتسجّل.",
     email: "البريد",
     name: "الاسم",
     joined: "تاريخ التسجيل",
@@ -87,6 +101,12 @@ const TEXT = {
     save: "Save",
     saved: "Saved",
     plan: "Plan",
+    aiTitle: "AI provider",
+    aiHint: "The model the assistant answers with. Changes take effect immediately, no redeploy.",
+    aiProvider: "Provider",
+    aiModel: "Model",
+    aiKeyOk: "The provider key is configured on the server.",
+    aiKeyMissing: "The provider key is not configured on the server, so chat will fail until it is.",
     email: "Email",
     name: "Name",
     joined: "Joined",
@@ -109,6 +129,11 @@ export default function AdminPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [savedId, setSavedId] = useState<string>("");
+  const [ai, setAi] = useState<ProviderSettings | null>(null);
+  const [aiModel, setAiModel] = useState<string>("");
+  const [aiProvider, setAiProvider] = useState<string>("groq");
+  const [aiSaved, setAiSaved] = useState<boolean>(false);
+  const [aiError, setAiError] = useState<string>("");
 
   const call = useCallback(async (body: Record<string, unknown>) => {
     const supabase = createClient();
@@ -124,9 +149,16 @@ export default function AdminPage() {
       const u = await call({ action: "users" });
       setUsers((u.users ?? []) as UserRow[]);
       const p = await call({ action: "plans" });
+      const pr = await call({ action: "provider" });
       const list = (p.plans ?? []) as Plan[];
       setPlans(list);
       setPrices(Object.fromEntries(list.map((x) => [x.id, String(x.price_cents)])));
+      if (pr && !pr.error) {
+        const cfg = pr as ProviderSettings;
+        setAi(cfg);
+        setAiProvider(cfg.provider);
+        setAiModel(cfg.model);
+      }
       setState("ready");
     } catch {
       setState("error");
@@ -159,6 +191,22 @@ export default function AdminPage() {
       await load();
     } catch {
       setState("error");
+    }
+  }
+
+  async function saveAi() {
+    setAiError("");
+    try {
+      const res = await call({ action: "update_provider", provider: aiProvider, model: aiModel });
+      if (res && res.error) {
+        setAiError(String(res.error));
+        return;
+      }
+      setAi((prev) => (prev ? { ...prev, provider: aiProvider, model: aiModel } : prev));
+      setAiSaved(true);
+      setTimeout(() => setAiSaved(false), 2000);
+    } catch {
+      setAiError(t.error);
     }
   }
 
@@ -203,6 +251,36 @@ export default function AdminPage() {
             {c.hint && <p className="text-dim text-xs mt-1">{c.hint}</p>}
           </div>
         ))}
+      </div>
+
+      <div className="card mb-8">
+        <h3 className="text-xl font-semibold mb-1">{t.aiTitle}</h3>
+        <p className="text-dim text-sm mb-4">{t.aiHint}</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div>
+            <label className="text-dim text-xs block mb-1">{t.aiProvider}</label>
+            <select className="input" value={aiProvider} onChange={(e) => setAiProvider(e.target.value)}>
+              {(ai?.providers ?? ["groq"]).map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-dim text-xs block mb-1">{t.aiModel}</label>
+            <select className="input" value={aiModel} onChange={(e) => setAiModel(e.target.value)}>
+              {(ai?.models ?? []).map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <p className="text-dim text-xs mt-3">
+          {ai?.key_configured ? t.aiKeyOk : t.aiKeyMissing}
+        </p>
+        {aiError && <p className="text-sm mt-2" style={{ color: "var(--danger, #b91c1c)" }}>{aiError}</p>}
+        <button className="btn-primary text-sm mt-3" onClick={saveAi}>
+          {aiSaved ? t.saved : t.save}
+        </button>
       </div>
 
       <div className="card mb-8">
