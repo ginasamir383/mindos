@@ -73,7 +73,13 @@
     "suggestionsCount": "Suggestions",
     "openNowOne": "Open task",
     "eventsTodayOne": "Event today",
-    "suggestionsCountOne": "Suggestion"
+    "suggestionsCountOne": "Suggestion",
+    "welcomeTitle": "Welcome to MINDOS",
+    "welcomeBody": "MINDOS keeps your tasks, events and goals in one place, reminds you at the right time, and answers you in the assistant. Start by adding a task, or ask the assistant anything: what you tell it is saved in memory.",
+    "welcomeDismiss": "Got it, start now",
+    "welcomeTasks": "Tasks",
+    "welcomeAssistant": "Assistant",
+    "welcomeMemory": "Memory"
   },
   "nav": {
     "dashboard": "Dashboard",

@@ -56,6 +56,7 @@ export default function Nav({ current }: { current?: string }) {
   }
 
   return (
+    <>
     <header className="app-header">
       <Link href={`/${locale}/dashboard/`} className="app-brand" aria-label="MINDOS">MINDOS</Link>
 
@@ -78,24 +79,28 @@ export default function Nav({ current }: { current?: string }) {
         <button onClick={logout} className="app-logout">{c("logout")}</button>
       </div>
 
-      {open && (
-        <div className="app-sheet" role="dialog" aria-modal="true">
-          <div className="flex items-center justify-between mb-2">
-            <span className="app-brand">MINDOS</span>
-            <button onClick={() => setOpen(false)} className="app-burger" aria-label="close">✕</button>
-          </div>
+    </header>
+
+    {open && (
+      <div className="app-sheet" role="dialog" aria-modal="true">
+        <div className="flex items-center justify-between mb-3">
+          <span className="app-brand">MINDOS</span>
+          <button onClick={() => setOpen(false)} className="app-burger" aria-label="close">✕</button>
+        </div>
+        <div className="app-sheet-links">
           {items.map((it) => (
             <Link key={it.key} href={it.href} className={`app-link${current === it.key ? " is-active" : ""}`} onClick={() => setOpen(false)}>
               <span aria-hidden className="app-link-icon">{ICONS[it.key]}</span>
               <span>{nav(it.key)}</span>
             </Link>
           ))}
-          <div className="mt-3 flex items-center justify-between">
-            <ThemeDots />
-            <button onClick={logout} className="app-logout">{c("logout")}</button>
-          </div>
         </div>
-      )}
-    </header>
+        <div className="app-sheet-foot">
+          <ThemeDots />
+          <button onClick={logout} className="app-logout">{c("logout")}</button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

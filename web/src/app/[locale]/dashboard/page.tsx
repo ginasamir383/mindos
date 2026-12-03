@@ -30,6 +30,7 @@ export default function DashboardPage() {
   const [donePct, setDonePct] = useState(0);
   const st = useTranslations("dashboard.suggestionTypes");
   const [ready, setReady] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -65,6 +66,8 @@ export default function DashboardPage() {
       const total = (allT ?? []).length;
       const done = (allT ?? []).filter((x) => x.status === "done").length;
       setDonePct(total ? Math.round((done / total) * 100) : 0);
+      const { data: us } = await supabase.from("user_settings").select("welcome_dismissed").eq("user_id", user.id).maybeSingle();
+      setShowWelcome(!us?.welcome_dismissed);
       setReady(true);
     })();
   }, [locale, router]);
@@ -106,6 +109,17 @@ export default function DashboardPage() {
     router.replace(`/${locale}/login/`);
   }
 
+  async function dismissWelcome() {
+    setShowWelcome(false);
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from("user_settings").upsert(
+      { user_id: user.id, welcome_dismissed: true, updated_at: new Date().toISOString() },
+      { onConflict: "user_id" },
+    );
+  }
+
   const hour = new Date().getHours();
   const greeting = hour >= 5 && hour < 18 ? t("greetingMorning") : t("greetingEvening");
 
@@ -137,6 +151,19 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {showWelcome && (
+        <section className="card mb-4" aria-label={t("welcomeTitle")}>
+          <h3 className="card-title"><span className="chip">✦</span>{t("welcomeTitle")}</h3>
+          <p className="text-sm mb-3">{t("welcomeBody")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`/${locale}/tasks/`} className="btn-ghost !py-1.5 !px-3 text-sm">{t("welcomeTasks")}</Link>
+            <Link href={`/${locale}/chat/`} className="btn-ghost !py-1.5 !px-3 text-sm">{t("welcomeAssistant")}</Link>
+            <Link href={`/${locale}/memory/`} className="btn-ghost !py-1.5 !px-3 text-sm">{t("welcomeMemory")}</Link>
+            <button onClick={dismissWelcome} className="btn-primary !py-1.5 !px-3 text-sm ms-auto">{t("welcomeDismiss")}</button>
+          </div>
+        </section>
+      )}
 
       <section className="card mb-4">
         <div className="flex items-center justify-between gap-3 mb-2">

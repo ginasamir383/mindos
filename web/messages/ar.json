@@ -73,7 +73,13 @@
     "suggestionsCount": "اقتراحات",
     "openNowOne": "مهمة مفتوحة",
     "eventsTodayOne": "موعد اليوم",
-    "suggestionsCountOne": "اقتراح"
+    "suggestionsCountOne": "اقتراح",
+    "welcomeTitle": "أهلاً بيكي في MINDOS",
+    "welcomeBody": "MINDOS بيجمع مهامك ومواعيدك وأهدافك في مكان واحد، ويفكّرك بيها في وقتها، وبيجاوبك في المساعد. ابدئي بإضافة مهمة، أو اسألي المساعد أي حاجة، وكل اللي تقوليه بيتحفظ في الذاكرة.",
+    "welcomeDismiss": "تمام، نبدأ",
+    "welcomeTasks": "المهام",
+    "welcomeAssistant": "المساعد",
+    "welcomeMemory": "الذاكرة"
   },
   "nav": {
     "dashboard": "لوحة التحكم",

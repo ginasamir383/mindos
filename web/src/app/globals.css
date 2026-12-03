@@ -238,8 +238,8 @@ body {
 }
 @media (max-width: 640px) {
   .app-header { margin: -1rem -1rem 1.25rem; padding: 0.6rem 0.75rem; }
-  .app-link span:not(.app-link-icon) { display: none; }
-  .app-link { padding: 0.45rem 0.55rem; }
+  .app-nav .app-link span:not(.app-link-icon) { display: none; }
+  .app-nav .app-link { padding: 0.45rem 0.55rem; }
 }
 
 .page-title {
@@ -266,12 +266,44 @@ body {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 1rem;
-  background: color-mix(in srgb, var(--bg) 96%, transparent);
-  backdrop-filter: blur(16px);
+  gap: 0.5rem;
+  padding: 1rem 1rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--bg-soft) 70%, var(--bg)), var(--bg));
+  border-bottom: 1px solid var(--card-border);
 }
-.app-sheet .app-link { font-size: 1rem; padding: 0.7rem 0.9rem; border-radius: 0.8rem; }
+.app-sheet-links { display: flex; flex-direction: column; gap: 0.35rem; }
+.app-sheet .app-link {
+  font-size: 1.02rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.85rem;
+  justify-content: flex-start;
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+.app-sheet .app-link.is-active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+.app-sheet .app-link-icon {
+  width: 1.7rem; height: 1.7rem;
+  display: grid; place-items: center;
+  border-radius: 0.5rem;
+  font-size: 0.95rem;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--primary);
+}
+.app-sheet-foot {
+  margin-top: auto;
+  padding-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
 @media (max-width: 720px) {
   .app-burger { display: inline-flex; }
   .app-nav { display: none; }

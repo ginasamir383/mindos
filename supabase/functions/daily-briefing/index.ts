@@ -38,6 +38,14 @@ function localTime(date: Date, timeZone: string) {
 
 type Briefing = { summary: string; focus: string[]; risks: string[]; source: "ai" | "template" };
 
+// Models sometimes prepend a greeting ("صباح الخير يا ...،") even when told not
+// to. The card already has its own title and the header has its own greeting, so
+// strip a leading one instead of showing two different greetings.
+const LEADING_GREETING = /^\s*(?:صباح الخير|مساء الخير|صباح النور|أهلاً|اهلاً|مرحبا|مرحباً|Good morning|Good evening|Hello|Hi)\b[^،,.:؛\n]{0,40}[،,.:؛]?\s*/i;
+function stripGreeting(text: string): string {
+  return String(text ?? "").replace(LEADING_GREETING, "").trim();
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -119,8 +127,8 @@ serve(async (req) => {
 
       if (groqKey) {
         const prompt = lang === "en"
-          ? `Write a short morning briefing for ${p.display_name ?? "the user"} using ONLY these facts. Reply with strict JSON: {"summary": string, "focus": string[], "risks": string[]}. summary is 1-2 sentences, focus has at most 3 short action items, risks at most 3 short lines (empty array when none). Facts: ${JSON.stringify(facts)}`
-          : `اكتبي ملخص صباح قصير لـ${p.display_name ?? "المستخدمة"} باستخدام هذه الحقائق فقط، بصيغة المؤنث وبالعربية. ردّي بـ JSON صارم فقط: {"summary": string, "focus": string[], "risks": string[]}. الملخص جملة أو جملتان، focus بحد أقصى ٣ خطوات قصيرة، risks بحد أقصى ٣ أسطر قصيرة (مصفوفة فارغة إن لم يوجد). الحقائق: ${JSON.stringify(facts)}`;
+          ? `Write a short daily briefing using ONLY these facts. Do not open with a greeting or the user\'s name and do not mention the time of day; start directly with the content. Reply with strict JSON: {"summary": string, "focus": string[], "risks": string[]}. summary is 1-2 sentences, focus has at most 3 short action items, risks at most 3 short lines (empty array when none). Facts: ${JSON.stringify(facts)}`
+          : `اكتبي ملخصاً موجزاً لليوم باستخدام هذه الحقائق فقط، بصيغة المؤنث وبالعربية، من غير أي تحية ومن غير ذكر الاسم أو وقت اليوم؛ ابدئي بالمحتوى مباشرة. ردّي بـ JSON صارم فقط: {"summary": string, "focus": string[], "risks": string[]}. الملخص جملة أو جملتان، focus بحد أقصى ٣ خطوات قصيرة، risks بحد أقصى ٣ أسطر قصيرة (مصفوفة فارغة إن لم يوجد). الحقائق: ${JSON.stringify(facts)}`;
         try {
           const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
@@ -152,6 +160,15 @@ serve(async (req) => {
         }
       } else {
         content = template;
+      }
+      if (content && typeof (content as { summary?: unknown }).summary === "string") {
+        const c = content as { summary: string; focus?: string[]; risks?: string[] };
+        content = {
+          ...c,
+          summary: stripGreeting(c.summary),
+          focus: (c.focus ?? []).map(stripGreeting),
+          risks: (c.risks ?? []).map(stripGreeting),
+        } as typeof content;
       }
       const briefing = content!;
 
