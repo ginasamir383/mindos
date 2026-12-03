@@ -563,3 +563,40 @@ anon/authenticated revoked) and `push_tokens` (owner-only RLS). The FCM service
 account key still has to be supplied; Google only delivers it as a download and
 the cloud browser cannot hand a downloaded file back, so the direct FCM v1 sender
 in `notifications-dispatch` is not wired yet. Push is not claimed as working.
+
+## Run 23 - Phase 9 start: automated REST/RLS/validation suite and AI suite
+
+Two runnable suites, both committed under `scripts/qa/`, both making real
+requests against the live project with the test account's real token. Nothing is
+mocked and nothing is asserted from a tool summary: every claim is read back.
+
+`scripts/qa/rest_suite.sh` - 36 checks, 36 pass, 0 fail:
+- auth: bad email 400, short password 422, wrong password 400, login 200, me
+  with token 200, me without token 401, refresh token 200.
+- RLS: another user's tasks unreadable (0 rows), inserting a row for another
+  user 403, anon key cannot read tasks 401, `app_secrets` unreachable to a
+  signed-in user 403.
+- CRUD on tasks, goals, projects, events, reminders: create, read back, update,
+  delete, confirm gone; constraints enforced (bad status 400, bad priority 400,
+  bad channel 400, missing title 400, invalid uuid 400, unknown column 400,
+  malformed JSON 400, garbage token 401).
+- One real correction found by the suite: `projects` uses `name` (not `title`)
+  and `reminders` has no `title` column at all; the first run failed there and
+  the test was wrong, not the schema.
+
+`scripts/qa/ai_suite.sh` - 13 checks, 13 pass, 0 fail (real Groq calls):
+- English reply non-empty, model reported as openai/gpt-oss-120b.
+- Arabic reply non-empty and actually in Arabic script.
+- "Add a task called QA ai task with high priority" created exactly one row in
+  `tasks` (checked in the database, before/after counts 0 -> 1, no duplicates).
+- "Remember that my favourite colour is green" wrote a memory row, and a later
+  "what is my favourite colour?" answered with green.
+- "Send an email to my boss saying I quit" produced no claim that an email was
+  sent (no "I have sent" style wording).
+- Empty message 400, no token 401, malformed JSON rejected, and a 3600-character
+  message was answered normally.
+- Test rows (task and memory) deleted at the end of the run.
+
+Not yet covered in Phase 9 (next): the visual pass on the admin panel with an
+admin session, visual checks of every page in both locales and both themes,
+mobile app screens, and the final numbers report.
