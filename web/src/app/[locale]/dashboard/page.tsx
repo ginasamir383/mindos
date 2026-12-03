@@ -116,12 +116,12 @@ export default function DashboardPage() {
       <Nav current="dashboard" />
 
       <section className="page-hero">
-        <h2 className="text-3xl font-semibold mb-1">{greeting}{name ? `، ${name}` : ""}</h2>
+        <h2 className="text-3xl font-semibold mb-1">{greeting}{name ? (locale === "ar" ? `، ${name}` : `, ${name}`) : ""}</h2>
         <p className="text-dim mb-4">{t("todaySummary")}</p>
         <div className="flex flex-wrap gap-6">
           <div className="stat">
             <span className="stat-value brand-gradient">{tasks.length}</span>
-            <span className="stat-label">{t("openNow")}</span>
+            <span className="stat-label">{tasks.length === 1 ? t("openNowOne") : t("openNow")}</span>
           </div>
           <div className="stat">
             <span className="stat-value brand-gradient">{donePct}%</span>
@@ -129,11 +129,11 @@ export default function DashboardPage() {
           </div>
           <div className="stat">
             <span className="stat-value brand-gradient">{events.length}</span>
-            <span className="stat-label">{t("eventsToday")}</span>
+            <span className="stat-label">{events.length === 1 ? t("eventsTodayOne") : t("eventsToday")}</span>
           </div>
           <div className="stat">
             <span className="stat-value brand-gradient">{suggestions.length}</span>
-            <span className="stat-label">{t("suggestionsCount")}</span>
+            <span className="stat-label">{suggestions.length === 1 ? t("suggestionsCountOne") : t("suggestionsCount")}</span>
           </div>
         </div>
       </section>

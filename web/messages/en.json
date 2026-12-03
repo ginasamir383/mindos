@@ -70,7 +70,10 @@
     "unreadCount": "{n} new notifications",
     "openNow": "Open tasks",
     "eventsToday": "Events today",
-    "suggestionsCount": "Suggestions"
+    "suggestionsCount": "Suggestions",
+    "openNowOne": "Open task",
+    "eventsTodayOne": "Event today",
+    "suggestionsCountOne": "Suggestion"
   },
   "nav": {
     "dashboard": "Dashboard",

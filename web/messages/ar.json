@@ -70,7 +70,10 @@
     "unreadCount": "{n} تنبيه جديد",
     "openNow": "مهام مفتوحة",
     "eventsToday": "مواعيد اليوم",
-    "suggestionsCount": "اقتراحات"
+    "suggestionsCount": "اقتراحات",
+    "openNowOne": "مهمة مفتوحة",
+    "eventsTodayOne": "موعد اليوم",
+    "suggestionsCountOne": "اقتراح"
   },
   "nav": {
     "dashboard": "لوحة التحكم",
